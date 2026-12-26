@@ -1,10 +1,10 @@
 # Official evaluation of Twiggy Genie
 
-Run started 2026-12-26T17:53:46.431Z. Configured route: `hybrid (deterministic planner first); LLM: none`. All 40 official inputs were attempted once.
+Run started 2026-12-26T18:13:18.680Z. Configured route: `hybrid (deterministic planner first); LLM: none`. All 40 official inputs were attempted once.
 
 **40/40 passed (100.0%).** 0 agent failures and 0 provider failures.
 
-Observed constraint violations: 0/40. Mean scenario latency: 0.22 s. Mean authenticated MCP tool calls: 5.28. Latency includes session creation through the final scored response and excludes pacing.
+Observed constraint violations: 0/40. Mean scenario latency: 0.24 s. Mean authenticated MCP tool calls: 5.28. Latency includes session creation through the final scored response and excludes pacing.
 
 | Expected behavior | Passed | Attempted | IDs |
 |---|---:|---:|---|

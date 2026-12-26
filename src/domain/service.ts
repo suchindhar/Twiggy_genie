@@ -10,7 +10,7 @@ import {
   judgeDish,
   normaliseAllergens,
   sanitizeDescription,
-  queryMatches,
+  dishQueryMatcher,
 } from "./rules.js";
 import { Store } from "./store.js";
 import {
@@ -222,6 +222,9 @@ export class TwiggyService {
     const nowDate = new Date(this.now());
     const results = [];
 
+    const cityDishes = [...this.store.restaurants.values()].filter((r) => r.city === city)
+      .flatMap((r) => (this.store.dishesByRestaurant.get(r.id) ?? []).map((d) => d.name));
+    const matches = dishQueryMatcher(q, cityDishes);
     for (const r of this.store.restaurants.values()) {
       if (r.city !== city) continue;
       if (f.cuisine && r.cuisine.toLowerCase() !== f.cuisine.toLowerCase()) continue;
@@ -235,7 +238,7 @@ export class TwiggyService {
         if (f.max_price !== undefined && d.price > f.max_price) return false;
         if (f.min_spice !== undefined && d.spice_level < f.min_spice) return false;
         if (f.max_spice !== undefined && d.spice_level > f.max_spice) return false;
-        if (q && !queryMatches(q, d.name, r.cuisine, r.name)) return false;
+        if (q && !matches(d.name, r.cuisine, r.name)) return false;
         if (f.max_eta_minutes !== undefined && etaMinutes(d.prep_minutes, r, profile.address) > f.max_eta_minutes) return false;
         return true;
       });

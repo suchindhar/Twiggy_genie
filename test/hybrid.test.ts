@@ -144,3 +144,38 @@ it("plans deterministically", () => {
   expect(c("second one", { restaurantCount: 3, menuSize: 9 })).toEqual({ action: "add", index: 2 });
   expect(c("tell me a joke")).toBeNull(); // unclassifiable → LLM (if configured)
 });
+
+const names = (s: { restaurants: { top_matches: { name: string }[] }[] }) =>
+  [...new Set(s.restaurants.flatMap(r => r.top_matches.map(d => d.name.replace(/\s*\([^)]*\)/g, ""))))];
+
+it("shows exactly the dish asked for, never a look-alike", async () => {
+  const say = await chat({ city: "Bengaluru", diet: "nonveg", allergens: [], budget: 5000 });
+  expect(names(await say("masala dosa"))).toEqual(["Masala Dosa"]);           // not Mysore Masala Dosa
+  expect(names(await say("mysore dosa"))).toEqual(["Mysore Masala Dosa"]);
+  expect(names(await say("vadapav"))).toEqual(["Vada Pav"]);                  // not Medu Vada
+  expect(names(await say("medhu vada"))).toEqual(["Medu Vada"]);
+  expect(names(await say("chilly panner"))).toEqual(["Chilli Paneer"]);
+  expect(names(await say("butter chiken"))).toEqual(["Butter Chicken"]);
+  const hyd = await chat({ city: "Hyderabad", diet: "nonveg", allergens: [], budget: 5000 });
+  expect(names(await hyd("panner briyani"))).toEqual(["Paneer Biryani"]);
+  expect(names(await hyd("veg biryani"))).toEqual(["Veg Dum Biryani"]);         // not Paneer Biryani
+});
+
+it("returns nothing (not a look-alike) for dishes Twiggy doesn't sell", async () => {
+  const say = await chat({ city: "Chennai", diet: "nonveg", allergens: [], budget: 5000 });
+  for (const q of ["fish curry", "pizza", "chicken 65", "prawn biryani"]) {
+    const s = await say(q);
+    expect(s.restaurants).toEqual([]);
+    expect(s.history.at(-1).text).toMatch(/couldn’t find/);
+  }
+});
+
+it("is honest about nearest matches and unmet constraints", async () => {
+  const say = await chat({ city: "Bengaluru", diet: "veg", allergens: [], budget: 5000 });
+  let s = await say("veg fried rice");
+  expect(names(s)).toEqual(["Schezwan Fried Rice"]);
+  expect(s.history.at(-1).text).toMatch(/doesn’t have a dish named exactly “veg fried rice”/);
+  s = await say("spicy masala dosa under 300");
+  expect(s.history.at(-1).text).toMatch(/No masala dosa in Bengaluru is that spicy — the hottest one is [0-3]\/5/);
+  expect(names(s)).toEqual(["Masala Dosa"]);
+});

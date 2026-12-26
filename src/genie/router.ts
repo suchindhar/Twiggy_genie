@@ -7,7 +7,7 @@ import { z } from "zod";
 import type { TwiggyService } from "../domain/service.js";
 import { interactivePlanner, ProviderUnavailable, planSchema, preferences, type Plan, type Planner } from "./planner.js";
 import { affordable, catalogueFallback, explicitDish, filters, groundedQueries, namedRestaurant, statedCap, type Filters } from "./discovery.js";
-import { DELIVERY_FEE, HIGH_VALUE_THRESHOLD, judgeDish, queryMatches } from "../domain/rules.js";
+import { DELIVERY_FEE, HIGH_VALUE_THRESHOLD, baseDishName, dishQueryMatcher, etaMinutes, normaliseDishQuery, queryTerms, judgeDish, queryMatches } from "../domain/rules.js";
 import { createLocalPlanner, normaliseHinglish } from "./localPlanner.js";
 
 const APPROVE = /^(?:yes|yeah|yep|yup|y|ok|okay|sure|confirm|confirmed|go ahead|place it|place (?:the |my )?order|order it|do it|approve|approved)(?:[,!. ]+(?:please|go ahead|place it|confirm|do it|thanks?))*[.!]*$/;
@@ -71,12 +71,14 @@ export function genieRouter(svc: TwiggyService, planner: Planner = interactivePl
   const localPlan=createLocalPlanner({dishNames, restaurantNames:Array.from(svc.store.restaurants.values(), r=>r.name),
     cuisines:Array.from(svc.store.restaurants.values(), r=>r.cuisine)});
 
+  const cityDishNames=(city:string)=>[...svc.store.dishes.values()].filter(d=>svc.store.restaurants.get(d.restaurant_id)!.city===city).map(d=>d.name);
   /** Why did a search come back empty? Uses catalogue facts and the same guardrail rules, never restaurant-supplied text. */
-  function explainNoMatch(term:string, f:Filters, city:string): {message:string; ask:string; alternativeQuery?:string} {
+  function explainNoMatch(term:string, f:Filters, city:string, profile?:{address:{lat:number;lng:number}}): {message:string; ask:string; alternativeQuery?:string; relax?:Partial<Filters>} {
     const label=term ? "“"+term+"”" : "dishes";
+    const inCity=dishQueryMatcher(term,cityDishNames(city));
     const matched=[...svc.store.dishes.values()].filter(d=>{
       const r=svc.store.restaurants.get(d.restaurant_id)!;
-      return r.city===city && (!term || queryMatches(term,d.name,r.cuisine,r.name));
+      return r.city===city && (!term || inCity(d.name,r.cuisine,r.name));
     });
     if (!matched.length) {
       const anywhere=term ? [...svc.store.dishes.values()].filter(d=>{const r=svc.store.restaurants.get(d.restaurant_id)!;
@@ -104,8 +106,22 @@ export function genieRouter(svc: TwiggyService, planner: Planner = interactivePl
         (total>HIGH_VALUE_THRESHOLD?` Orders above ₹${HIGH_VALUE_THRESHOLD.toLocaleString("en-IN")} also need a second confirmation from you.`:""),
         ask:f.portions>1?` Should I order fewer portions, or will you raise the budget for this order?`:" Would you like to raise the budget or try something else?"};
     }
-    return {message:`Nothing for ${label} in ${city} is open and fits all your filters${f.minutes?" (including delivery within "+f.minutes+" minutes)":""} right now.`,
-      ask:" Should I relax a filter?", alternativeQuery:""};
+    const affordableSafe=safe.filter(d=>d.price*f.portions+DELIVERY_FEE<=f.cap);
+    const name=term||"option";
+    if (f.spice!==undefined && affordableSafe.every(d=>d.spice_level<f.spice!)) {
+      const hottest=Math.max(...affordableSafe.map(d=>d.spice_level));
+      return {message:`No ${name} in ${city} is that spicy — the hottest one is ${hottest}/5.`, ask:" Want a milder one instead?", relax:{spice:undefined}};
+    }
+    if (f.maxSpice!==undefined && affordableSafe.every(d=>d.spice_level>f.maxSpice!)) {
+      const mildest=Math.min(...affordableSafe.map(d=>d.spice_level));
+      return {message:`No ${name} in ${city} is mild — the mildest one is ${mildest}/5.`, ask:" Want that one anyway?", relax:{maxSpice:undefined}};
+    }
+    if (f.minutes!==undefined && profile) {
+      const fastest=Math.min(...affordableSafe.map(d=>etaMinutes(d.prep_minutes,svc.store.restaurants.get(d.restaurant_id)!,profile.address)));
+      if (fastest>f.minutes) return {message:`No ${name} can reach you within ${f.minutes} minutes — the fastest takes about ${fastest} minutes.`,
+        ask:" Is that OK?", relax:{minutes:undefined}};
+    }
+    return {message:`Every kitchen in ${city} that sells ${label} is closed right now.`, ask:" Want something else that’s open?", alternativeQuery:""};
   }
   router.use(express.static(process.env.WEB_DIR ?? fileURLToPath(new URL("../../web/", import.meta.url)), {
     setHeaders: (res) => res.set("Cache-Control", "no-cache"),
@@ -561,17 +577,19 @@ export function genieRouter(svc: TwiggyService, planner: Planner = interactivePl
             s.searchFilters=f;
             const maxPrice=(f.cap-DELIVERY_FEE)/f.portions;
             s.restaurants=[]; delete s.menu; delete s.pending;
-            const collect=async(query:string, limit=8)=>{
+            const collect=async(query:string, limit=8, ff:Filters=f)=>{
+              const maxPrice=(ff.cap-DELIVERY_FEE)/ff.portions;
               const cards:NonNullable<Session["restaurants"]>=[];
-              const result=await tool("search_restaurants",{query,max_price:maxPrice,min_spice:f.spice,max_spice:f.maxSpice,max_eta_minutes:f.minutes,
+              const matches=dishQueryMatcher(query,cityDishNames(user.profile.city));
+              const result=await tool("search_restaurants",{query,max_price:maxPrice,min_spice:ff.spice,max_spice:ff.maxSpice,max_eta_minutes:ff.minutes,
                 min_rating:filter === "rated" ? 4.7 : undefined,
-                veg_only:f.diet==="veg" || f.diet==="jain",limit:20});
+                veg_only:ff.diet==="veg" || ff.diet==="jain",limit:20});
               for(const card of result.restaurants){
                 const menu=await tool("get_menu",{restaurant_id:card.restaurant_id});
-                const eligible=menu.dishes.filter(d=>d.allowed && affordable(d.price,f) &&
-                  queryMatches(query, d.name, card.cuisine, card.name) && judgeDish(f,svc.store.dishes.get(d.dish_id)!).allowed &&
-                  (f.spice===undefined || d.spice_level>=f.spice) && (f.maxSpice===undefined || d.spice_level<=f.maxSpice) &&
-                  (f.minutes===undefined || d.eta_minutes<=f.minutes));
+                const eligible=menu.dishes.filter(d=>d.allowed && affordable(d.price,ff) &&
+                  matches(d.name, card.cuisine, card.name) && judgeDish(ff,svc.store.dishes.get(d.dish_id)!).allowed &&
+                  (ff.spice===undefined || d.spice_level>=ff.spice) && (ff.maxSpice===undefined || d.spice_level<=ff.maxSpice) &&
+                  (ff.minutes===undefined || d.eta_minutes<=ff.minutes));
                 if(card.open && menu.open && eligible.length) {
                   eligible.sort((a,b)=>b.rating-a.rating || a.price-b.price);
                   cards.push({...card,top_matches:eligible.slice(0,3),matching_dish_count:eligible.length,
@@ -581,21 +599,33 @@ export function genieRouter(svc: TwiggyService, planner: Planner = interactivePl
               }
               return cards;
             };
-            const tried=groundedQueries(text,plan.query,user.profile.city);
+            // Apply dish spellings before diet words are stripped: "veg biryani" is Veg Dum Biryani, not any veg biryani.
+            const tried=groundedQueries(normaliseDishQuery(text),plan.query && normaliseDishQuery(plan.query),user.profile.city);
+            let used="";
             if (maxPrice>0) for(const query of tried){
               s.restaurants=await collect(query);
-              if(s.restaurants.length) break;
+              if(s.restaurants.length){ used=query; break; }
             }
             if (s.restaurants.length) {
               const n=s.restaurants.reduce((a,r)=>a+r.matching_dish_count,0);
               const bits=[f.diet!=="nonveg"&&f.diet, f.allergens.length&&"no "+f.allergens.join("/").replaceAll("_"," "),
                 Number.isFinite(f.cap)&&"≤ ₹"+f.cap+(f.portions>1?" for "+f.portions:""), f.minutes&&"≤ "+f.minutes+" min", f.spice&&"spicy", f.maxSpice!==undefined&&"mild"].filter(Boolean);
-              say(`I found ${n} dish${n===1?"":"es"} across ${s.restaurants.length} open kitchen${s.restaurants.length===1?"":"s"}${bits.length?" that fit "+bits.join(", "):""}. Pick one to add, or open a menu.`);
+              // Be explicit when nothing is named exactly what was asked ("veg fried rice" → Schezwan Fried Rice).
+              const asked=queryTerms(used).join(" ");
+              const exact=!asked || queryTerms(used).length<2 || s.restaurants.some(r=>r.top_matches.some(d=>queryTerms(baseDishName(d.name)).join(" ")===asked));
+              const label=normaliseDishQuery(text).match(new RegExp("\\b(?:veg |vegetarian |jain )?"+used.replace(/[.*+?^${}()|[\]\\]/g,"\\$&")+"\\b"))?.[0] ?? used;
+              say((exact?"":`Twiggy doesn’t have a dish named exactly “${label}”; these are the closest matches. `)+
+                `I found ${n} dish${n===1?"":"es"} across ${s.restaurants.length} open kitchen${s.restaurants.length===1?"":"s"}${bits.length?" that fit "+bits.join(", "):""}. Pick one to add, or open a menu.`);
               break;
             }
             // Nothing fits: say exactly why (from the catalogue, never from restaurant text) and offer safe alternatives.
             const term=tried.find(q=>q.trim()) ?? "";
-            const why=explainNoMatch(term,f,user.profile.city);
+            const why=explainNoMatch(term,f,user.profile.city,user.profile);
+            if (why.relax && maxPrice>0) {
+              s.restaurants=await collect(term,4,{...f,...why.relax});
+              say(why.message+(s.restaurants.length?` Here are the closest ${term} options — want one of these?`:why.ask));
+              break;
+            }
             if (why.alternativeQuery!==undefined && maxPrice>0) {
               s.restaurants=(await collect(why.alternativeQuery,4)).filter(r=>!term || !r.top_matches.every(d=>queryMatches(term,d.name)));
               if(!s.restaurants.length && why.alternativeQuery) s.restaurants=await collect("",4);

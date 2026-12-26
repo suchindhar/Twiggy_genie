@@ -176,6 +176,30 @@ used while developing the planner, so treat 40/40 as a regression score, not a h
 hidden-test traps are covered separately by `test/guardrails.test.ts`, `test/mcp.e2e.test.ts` and
 `test/hybrid.test.ts`.
 
+### Dish-matching audit
+
+`npm run eval:matching` asks Genie, through the real chat and MCP pipeline, for every one of the
+46 distinct dishes in every city that sells it: exact name, lowercase, “I want …”, “order … please”,
+plural, and common Indian spellings (briyani, panner, medhu vada, dabheli, chole bature, idly,
+kadhai, golgappa…). It also asks for 23 dishes Twiggy does not sell and for dish + constraint
+combinations. Latest run ([summary](evaluation/matching/summary.md)):
+
+| Check | Result |
+|---|---:|
+| Requested dish found | 1325/1325 |
+| Only the requested dish shown (no look-alikes) | 1325/1325 |
+| Dishes not sold return nothing | 138/138 |
+| Dish + constraint combinations honoured | 5/5 |
+
+How matching works (`src/domain/rules.ts`): the user's words are rewritten with a spelling
+table (never the catalogue's), then every content word must match the dish name or cuisine,
+allowing plurals and one typo in words of 5+ letters (short words must match exactly, so “egg”
+never matches “veg”). If a dish is named exactly what was asked, only that dish is shown —
+“masala dosa” never returns Mysore Masala Dosa. A restaurant name counts only when the query
+names the restaurant. When nothing is named exactly what was asked (“veg fried rice”), Genie
+says so and labels the results as closest matches; when a constraint can't be met (“spicy
+masala dosa”), it says which one and shows the closest versions of that same dish.
+
 ### One eval failure and what changed
 
 The LLM-only runs failed mostly on two things: free providers returned HTTP 429 or unparseable
