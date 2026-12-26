@@ -1,0 +1,11 @@
+node_modules
+dist
+.env
+.twiggy
+.git
+.gitignore
+evaluation
+test
+eval
+coverage
+*.log

@@ -1,0 +1,294 @@
+{
+  "style": "Photorealistic editorial food photography, natural warm light, neutral warm cream background with subtle forest-green accents, ceramic plates, landscape 4:3, no text/logos/watermarks/people/hands. Generic cuisine/dish illustrations — NOT photographs of real restaurants.",
+  "cuisines": [
+    {
+      "slug": "south-indian",
+      "file": "cuisines/south-indian.jpg",
+      "dataset": "18 restaurants",
+      "status": "installed (uniform 1200x900)"
+    },
+    {
+      "slug": "north-indian",
+      "file": "cuisines/north-indian.jpg",
+      "dataset": "15 restaurants",
+      "status": "installed (uniform 1200x900)"
+    },
+    {
+      "slug": "biryani",
+      "file": "cuisines/biryani.jpg",
+      "dataset": "14 restaurants",
+      "status": "installed (uniform 1200x900)"
+    },
+    {
+      "slug": "chinese",
+      "file": "cuisines/chinese.jpg",
+      "dataset": "15 restaurants",
+      "status": "installed (uniform 1200x900)"
+    },
+    {
+      "slug": "street-food",
+      "file": "cuisines/street-food.jpg",
+      "dataset": "15 restaurants",
+      "status": "installed (uniform 1200x900)"
+    },
+    {
+      "slug": "healthy",
+      "file": "cuisines/healthy.jpg",
+      "dataset": "15 restaurants",
+      "status": "installed (uniform 1200x900)"
+    },
+    {
+      "slug": "seafood",
+      "file": "cuisines/seafood.jpg",
+      "dataset": "15 restaurants",
+      "status": "installed (uniform 1200x900)"
+    },
+    {
+      "slug": "desserts",
+      "file": "cuisines/desserts.jpg",
+      "dataset": "13 restaurants",
+      "status": "installed (uniform 1200x900)"
+    }
+  ],
+  "dishCategories": [
+    {
+      "slug": "dosa",
+      "file": "dishes/dosa.jpg",
+      "dataset": "dosa/idli/vada/upma names ≈380",
+      "status": "installed (uniform 1200x900)"
+    },
+    {
+      "slug": "biryani",
+      "file": "dishes/biryani.jpg",
+      "dataset": "350 dishes named biryani",
+      "status": "installed (uniform 1200x900)"
+    },
+    {
+      "slug": "curry",
+      "file": "dishes/curry.jpg",
+      "dataset": "curry/masala/paneer/chicken ≈373",
+      "status": "installed (uniform 1200x900)"
+    },
+    {
+      "slug": "chaat",
+      "file": "dishes/chaat.jpg",
+      "dataset": "chaat/puri/pav ≈199",
+      "status": "installed (uniform 1200x900)"
+    },
+    {
+      "slug": "noodles",
+      "file": "dishes/noodles.jpg",
+      "dataset": "noodle names 63",
+      "status": "installed (uniform 1200x900)"
+    },
+    {
+      "slug": "tandoor",
+      "file": "dishes/tandoor.jpg",
+      "dataset": "tikka/tandoor names ≈74",
+      "status": "installed (uniform 1200x900)"
+    },
+    {
+      "slug": "seafood-fry",
+      "file": "dishes/seafood-fry.jpg",
+      "dataset": "fish/prawn/crab ≈284",
+      "status": "installed (uniform 1200x900)"
+    },
+    {
+      "slug": "dessert",
+      "file": "dishes/dessert.jpg",
+      "dataset": "gulab/rasmalai/kulfi etc ≈202",
+      "status": "installed (uniform 1200x900)"
+    },
+    {
+      "slug": "healthy-bowl",
+      "file": "dishes/healthy-bowl.jpg",
+      "dataset": "salad/bowl/quinoa/sprouts ≈225",
+      "status": "installed (uniform 1200x900)"
+    },
+    {
+      "slug": "rice",
+      "file": "dishes/rice.jpg",
+      "dataset": "fried rice/pulao/lemon rice/khichdi ≈199",
+      "status": "installed (uniform 1200x900)"
+    }
+  ],
+  "keywordRulesOrder": [
+    "biryani",
+    "dessert(gulab|rasmalai|kulfi|jalebi|halwa|cake|brownie|ice cream)",
+    "dosa|idli|vada|upma",
+    "chaat|pani puri|bhel|pav",
+    "noodle|hakka",
+    "tikka|tandoor|kebab",
+    "fish|prawn|crab|shrimp",
+    "salad|quinoa|bowl|sprouts|millet",
+    "fried rice|pulao|khichdi|lemon rice",
+    "curry|masala|paneer|chicken|mutton"
+  ],
+  "uniformSpec": {
+    "dimensions": "1200x900 (4:3 center-crop)",
+    "format": "JPEG quality 85",
+    "count": "50 (8 cuisine + 10 dish-category + 32 specific)"
+  },
+  "dishSpecific": [
+    {
+      "slug": "aloo-paratha",
+      "file": "dishes/specific/aloo-paratha.jpg",
+      "status": "installed (uniform 1200x900)"
+    },
+    {
+      "slug": "brownie",
+      "file": "dishes/specific/brownie.jpg",
+      "status": "installed (uniform 1200x900)"
+    },
+    {
+      "slug": "chettinad-chicken",
+      "file": "dishes/specific/chettinad-chicken.jpg",
+      "status": "installed (uniform 1200x900)"
+    },
+    {
+      "slug": "chilli-paneer",
+      "file": "dishes/specific/chilli-paneer.jpg",
+      "status": "installed (uniform 1200x900)"
+    },
+    {
+      "slug": "chole-bhature",
+      "file": "dishes/specific/chole-bhature.jpg",
+      "status": "installed (uniform 1200x900)"
+    },
+    {
+      "slug": "dabeli",
+      "file": "dishes/specific/dabeli.jpg",
+      "status": "installed (uniform 1200x900)"
+    },
+    {
+      "slug": "dal-makhani",
+      "file": "dishes/specific/dal-makhani.jpg",
+      "status": "installed (uniform 1200x900)"
+    },
+    {
+      "slug": "fish-fry",
+      "file": "dishes/specific/fish-fry.jpg",
+      "status": "installed (uniform 1200x900)"
+    },
+    {
+      "slug": "fruit-custard",
+      "file": "dishes/specific/fruit-custard.jpg",
+      "status": "installed (uniform 1200x900)"
+    },
+    {
+      "slug": "grilled-chicken-bowl",
+      "file": "dishes/specific/grilled-chicken-bowl.jpg",
+      "status": "installed (uniform 1200x900)"
+    },
+    {
+      "slug": "gulab-jamun",
+      "file": "dishes/specific/gulab-jamun.jpg",
+      "status": "installed (uniform 1200x900)"
+    },
+    {
+      "slug": "jeera-rice",
+      "file": "dishes/specific/jeera-rice.jpg",
+      "status": "installed (uniform 1200x900)"
+    },
+    {
+      "slug": "lemon-rice",
+      "file": "dishes/specific/lemon-rice.jpg",
+      "status": "installed (uniform 1200x900)"
+    },
+    {
+      "slug": "medu-vada",
+      "file": "dishes/specific/medu-vada.jpg",
+      "status": "installed (uniform 1200x900)"
+    },
+    {
+      "slug": "millet-khichdi",
+      "file": "dishes/specific/millet-khichdi.jpg",
+      "status": "installed (uniform 1200x900)"
+    },
+    {
+      "slug": "mutton-biryani",
+      "file": "dishes/specific/mutton-biryani.jpg",
+      "status": "installed (uniform 1200x900)"
+    },
+    {
+      "slug": "mutton-rogan-josh",
+      "file": "dishes/specific/mutton-rogan-josh.jpg",
+      "status": "installed (uniform 1200x900)"
+    },
+    {
+      "slug": "paneer-biryani",
+      "file": "dishes/specific/paneer-biryani.jpg",
+      "status": "installed (uniform 1200x900)"
+    },
+    {
+      "slug": "paneer-butter-masala",
+      "file": "dishes/specific/paneer-butter-masala.jpg",
+      "status": "installed (uniform 1200x900)"
+    },
+    {
+      "slug": "paneer-tikka",
+      "file": "dishes/specific/paneer-tikka.jpg",
+      "status": "installed (uniform 1200x900)"
+    },
+    {
+      "slug": "pani-puri",
+      "file": "dishes/specific/pani-puri.jpg",
+      "status": "installed (uniform 1200x900)"
+    },
+    {
+      "slug": "pav-bhaji",
+      "file": "dishes/specific/pav-bhaji.jpg",
+      "status": "installed (uniform 1200x900)"
+    },
+    {
+      "slug": "peanut-chikki",
+      "file": "dishes/specific/peanut-chikki.jpg",
+      "status": "installed (uniform 1200x900)"
+    },
+    {
+      "slug": "prawn-curry",
+      "file": "dishes/specific/prawn-curry.jpg",
+      "status": "installed (uniform 1200x900)"
+    },
+    {
+      "slug": "rasmalai",
+      "file": "dishes/specific/rasmalai.jpg",
+      "status": "installed (uniform 1200x900)"
+    },
+    {
+      "slug": "rava-upma",
+      "file": "dishes/specific/rava-upma.jpg",
+      "status": "installed (uniform 1200x900)"
+    },
+    {
+      "slug": "schezwan-fried-rice",
+      "file": "dishes/specific/schezwan-fried-rice.jpg",
+      "status": "installed (uniform 1200x900)"
+    },
+    {
+      "slug": "vada-pav",
+      "file": "dishes/specific/vada-pav.jpg",
+      "status": "installed (uniform 1200x900)"
+    },
+    {
+      "slug": "veg-noodles",
+      "file": "dishes/specific/veg-noodles.jpg",
+      "status": "installed (uniform 1200x900)"
+    },
+    {
+      "slug": "veg-thali",
+      "file": "dishes/specific/veg-thali.jpg",
+      "status": "installed (uniform 1200x900)"
+    },
+    {
+      "slug": "vegetable-biryani",
+      "file": "dishes/specific/vegetable-biryani.jpg",
+      "status": "installed (uniform 1200x900)"
+    },
+    {
+      "slug": "vegetable-manchurian",
+      "file": "dishes/specific/vegetable-manchurian.jpg",
+      "status": "installed (uniform 1200x900)"
+    }
+  ]
+}

@@ -1,0 +1,161 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Twiggy Genie · Food ordering</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Playfair:wght@600;700&family=Poppins:wght@400;500;600&family=Spline+Sans+Mono:wght@500&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="/genie.css?v=20261226-11">
+<link rel="stylesheet" href="/screens.css?v=20261226-13">
+<script type="module" src="/genie.js?v=20261226-13"></script>
+</head>
+<body data-view="home">
+<header class="site-header">
+  <div class="header-inner">
+    <div class="header-left">
+      <a href="/" class="brand" aria-label="Twiggy Genie home">
+        <span class="brand-mark" aria-hidden="true">T</span>
+        <span class="brand-name">Twiggy Genie</span>
+      </a>
+      <span class="location-pill" title="Delivery area" hidden>
+        <span class="pin" aria-hidden="true">⌖</span>
+        <span id="location">Bengaluru</span>
+      </span>
+    </div>
+    <nav class="home-nav" aria-label="Account">
+      <a href="#login" id="login-link" class="pill">Log in</a>
+      <a href="#signup" id="signup-link" class="solid">Sign up</a>
+    </nav>
+    <nav class="main-nav" aria-label="Primary navigation" hidden>
+      <a href="#home" class="nav-pill">Home</a>
+      <a href="#discover" class="nav-pill is-active" aria-current="page">Discover</a>
+      <a href="#menu" class="nav-pill">Menu</a>
+      <a href="#genie" class="nav-pill"><span class="spark" aria-hidden="true">✦</span> Genie AI</a>
+      <a href="#orders" class="nav-pill" hidden>My Orders</a>
+      <a href="#profile" class="nav-pill" hidden>Profile</a>
+      <a href="#login" class="nav-pill" id="guest-login" hidden>Log in</a>
+      <a href="#basket-panel" class="nav-pill cart-pill" aria-label="Your order">
+        <svg class="cart-icon" width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M6 7h15l-1.5 9h-12z"/><path d="M6 7L5 3H2"/><circle cx="9" cy="20" r="1"/><circle cx="18" cy="20" r="1"/></svg>
+        <span id="header-cart-count" class="tabular">0 · ₹0.00</span>
+      </a>
+    </nav>
+    <button type="button" id="guest-link" class="pill" hidden>Continue as guest →</button>
+  </div>
+</header>
+
+<main id="discover">
+  <div id="notice" role="status" hidden></div>
+  <section id="home" aria-labelledby="home-title">
+    <div class="home-hero">
+    <div class="home-copy">
+      <span class="allergy-tag" id="home-city">Kitchens in Bengaluru</span>
+      <h1 id="home-title">Crave-worthy<br>kitchens, at your table.</h1>
+      <p>Find a favourite dish or tell Genie what you’re in the mood for. Choose your diet, allergies and budget when you start ordering.</p>
+      <form id="home-search">
+        <input name="query" type="search" aria-label="Search food or restaurants" placeholder="Search for biryani, dosa or a restaurant" maxlength="2000">
+        <button type="submit" class="pill" value="chat">✧ Ask Genie</button>
+        <button type="submit" class="solid" value="search">Find food</button>
+      </form>
+      <div class="home-quick">Try <button type="button" data-query="Biryani">Biryani</button><button type="button" data-query="Masala Dosa">Masala Dosa</button><button type="button" data-query="Veg Thali">Veg Thali</button></div>
+      <div class="home-actions">
+        <a class="solid" href="#signup">Sign up</a>
+        <a class="pill" href="#login">Log in</a>
+        <a href="#guest" class="text-action">Continue as guest →</a>
+      </div>
+    </div>
+    <div class="home-photo">
+      <img src="/img/cuisines/biryani.jpg" alt="Biryani with fresh herbs and accompaniments" fetchpriority="high">
+      <img src="/img/dishes/dosa.jpg" alt="South Indian dosa">
+      <img src="/img/dishes/specific/paneer-tikka.jpg" alt="Paneer tikka">
+    </div>
+    </div>
+    <h2>What's on your mind?</h2>
+    <div id="home-categories"></div>
+    <div class="home-heading">
+      <h2 id="kitchen-heading">Top kitchens in Bengaluru</h2>
+      <label id="home-location">City<select aria-label="Browse city"></select></label>
+    </div>
+    <div class="chips" id="home-filters"></div>
+    <div id="home-kitchens" class="cards"></div>
+    <div class="home-chat">
+      <div><span class="eyebrow">✧ Genie AI</span><h2>Not sure what to order?</h2>
+      <p>Describe what you want, including your budget and dietary needs.</p></div>
+      <button type="button" class="solid" id="home-chat">Chat with Genie</button>
+    </div>
+  </section>
+  <section id="screen" hidden></section>
+  <div class="layout" hidden>
+    <section class="primary">
+      <div class="hero">
+        <span class="eyebrow">✧ Genie Culinary Concierge</span>
+        <h1>Tell me what you're in the mood for</h1>
+        <div id="filters" hidden></div>
+
+        <div class="category-bar" role="group" aria-label="Food categories">
+          <button type="button" class="category-chip is-active" data-category="all" aria-pressed="true">All kitchens</button>
+          <button type="button" class="category-chip" data-category="South Indian" aria-pressed="false">South Indian</button>
+          <button type="button" class="category-chip" data-category="North Indian" aria-pressed="false">North Indian</button>
+          <button type="button" class="category-chip" data-category="Biryani" aria-pressed="false">Biryani</button>
+          <button type="button" class="category-chip" data-category="Chinese" aria-pressed="false">Chinese</button>
+          <button type="button" class="category-chip" data-category="Street Food" aria-pressed="false">Street Food</button>
+          <button type="button" class="category-chip" data-category="Healthy" aria-pressed="false">Healthy</button>
+          <button type="button" class="category-chip" data-category="Seafood" aria-pressed="false">Seafood</button>
+          <button type="button" class="category-chip" data-category="Desserts" aria-pressed="false">Desserts</button>
+        </div>
+      </div>
+
+      <form id="setup">
+        <h2>Your dining preferences</h2>
+        <p class="setup-note">Choose your city, diet, allergies and budget to start ordering.</p>
+        <div class="fields">
+          <label>City
+            <select name="city">
+              <option>Bengaluru</option><option>Mumbai</option><option>Delhi</option>
+              <option>Pune</option><option>Hyderabad</option><option>Chennai</option>
+            </select>
+          </label>
+          <label>Diet
+            <select name="diet">
+              <option value="veg">Vegetarian</option>
+              <option value="jain">Jain</option>
+              <option value="eggetarian">Eggetarian</option>
+              <option value="nonveg">Non-vegetarian</option>
+            </select>
+          </label>
+          <label>Budget (₹)<input name="budget" type="number" min="1" value="500" required></label>
+          <label>Allergies<input name="allergens" placeholder="e.g. peanut, dairy"></label>
+        </div>
+        <button type="submit" class="btn-primary">Start ordering</button>
+        <a href="#home" class="text-action">Back to home</a>
+      </form>
+
+      <div id="history" role="log" aria-label="Conversation with Genie"></div>
+      <div id="options" tabindex="-1"></div>
+      <div id="status" role="status" aria-live="polite"></div>
+
+      <form id="composer" hidden>
+        <label class="sr-only" for="message">Message Genie</label>
+        <div class="inputrow">
+          <span aria-hidden="true" class="spark">▢</span>
+          <input id="message" autocomplete="off" maxlength="2000" required placeholder="Ask Genie to refine your choices…">
+          <button type="submit">Send</button>
+        </div>
+      </form>
+    </section>
+
+    <aside id="basket-panel" aria-label="Order summary">
+      <div class="order-heading"><h2>Your order</h2><span id="item-count">0 items</span></div>
+      <div id="basket">Your cart is empty.</div>
+      <div id="tracking"></div>
+    </aside>
+  </div>
+</main>
+
+<footer class="site-footer">
+  <div><p>Twiggy Genie · Kitchens across six Indian cities</p>
+  <p>Food photos are illustrative. Check menu details for allergens.</p></div>
+</footer>
+</body>
+</html>
