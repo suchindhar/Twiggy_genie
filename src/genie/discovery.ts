@@ -2,7 +2,7 @@ import { DELIVERY_FEE, normaliseAllergens } from "../domain/rules.js";
 import type { Diet, Profile } from "../domain/types.js";
 import type { Plan } from "./planner.js";
 
-export interface Filters { cap:number; portions:number; allergens:string[]; diet:Diet; spice?:number; minutes?:number }
+export interface Filters { cap:number; portions:number; allergens:string[]; diet:Diet; spice?:number; maxSpice?:number; minutes?:number }
 const numbers: Record<string,number>={one:1,two:2,three:3,four:4,five:5,six:6};
 export function statedCap(text:string) {
   const hit=/\b(?:under|below|within|budget(?:\s+of)?|at most|up to|less than)\s*(?:₹|rs\.?|inr)?\s*([\d,]+(?:\.\d+)?)\b(?!\s*(?:min|hour))/i.exec(text);
@@ -11,11 +11,12 @@ export function statedCap(text:string) {
 export function filters(text:string,profile:Profile,plan:Plan,previousCap?:number):Filters {
   const words=text.toLowerCase();
   const avoid=[...words.matchAll(/(?:allergic to|allergy to|no|without|avoid)\s+([\w-]+(?: nuts?)?)|\b(tree[- ]nuts?|gluten|dairy|soy|egg|nut|peanut)[- ]free\b/g)].map(m=>m[1]??m[2]);
-  const portions=/\bfor (one|two|three|four|five|six|\d+)\b|\b(?:order|add|get)\s+(\d+)\b/.exec(words);
-  const n=portions?.[1]??portions?.[2];
+  const portions=/\bfor (one|two|three|four|five|six|\d+)\b|\b(?:order|add|get)\s+(\d+)\b|\b(one|two|three|four|five|six|\d{1,2})\s+(?:plates?|portions?|servings?|boxes?|packs?)\b/.exec(words);
+  const n=portions?.[1]??portions?.[2]??portions?.[3];
   return {cap:Math.min(profile.budget,statedCap(text)??previousCap??Infinity,plan.max_price??Infinity),portions:n?(numbers[n]??Number(n)):plan.quantity??1,
     diet:/\bjain\b/.test(words)?"jain":/\b(vegetarian|veg)\b/.test(words)&&!/\bnon[- ]?veg/i.test(words)&&profile.diet!=="jain"?"veg":profile.diet,
-    allergens:normaliseAllergens([...profile.allergens,...avoid]),spice:/\bspicy\b/.test(words)?4:undefined,
+    allergens:normaliseAllergens([...profile.allergens,...avoid]),spice:/\b(?:spicy|hot|fiery)\b/.test(words)&&!/\bnot (?:too )?spicy\b/.test(words)?4:undefined,
+    maxSpice:/\b(?:mild|light|less spicy|not (?:too )?spicy|non[- ]spicy)\b/.test(words)?2:undefined,
     minutes:Number(/\b(\d+)\s*min(?:ute)?s?\b/.exec(words)?.[1])||undefined};
 }
 export function catalogueFallback(text:string, names:Iterable<string>, city:string):Plan {
@@ -69,6 +70,9 @@ export function groundedQueries(text:string, query:string|undefined, city:string
     .replace(/\b(?:peanut|dairy|gluten|soy|shellfish|tree nut|egg)[- ]free\b/gi," ")
     .replace(/\b(?:budget(?: of)?|under|below|within|at most|up to|less than)\s*(?:₹|rs\.?|inr)?\s*[\d,.]+/gi," ")
     .replace(/\b(?:please|non-?vegetarian|non-?veg|delivery|arriving|delivered|around|by|free|only|options|dishes|dish|items|item|kitchens|kitchen)\b/gi," ")
+    .replace(/\b(?:one|two|three|four|five|six|\d{1,2})\s+(?:plates?|portions?|servings?|boxes?|packs?)\b/gi," ")
+    .replace(/\bfor (?:the |my |our )?(?:office|team|party|family|everyone|all of us|friends|colleagues|guests|kids)\b/gi," ")
+    .replace(/^\s*(?:order|get|send|bring)?\s*\d+\s+(?=[a-z])/i," ")
     .trim();
   const original = removeContext(text);
   const terms = queries(original, query === undefined ? undefined : removeContext(query));

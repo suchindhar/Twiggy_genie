@@ -133,7 +133,7 @@ describe("menu, cart and totals use backend-confirmed dataset values", () => {
 describe("public catalogue endpoint (landing page)", () => {
   let server: Server, base: string;
   beforeAll(async () => {
-    const svc = new TwiggyService(Store.fromDataset());
+    const svc = new TwiggyService(Store.fromDataset(), { now: () => Date.parse("2026-12-21T07:30:00Z") });
     server = createApp(svc, async () => ({ action: "cart" } as never)).listen(0, "127.0.0.1");
     await new Promise<void>(r => server.once("listening", r));
     base = "http://127.0.0.1:" + (server.address() as AddressInfo).port;

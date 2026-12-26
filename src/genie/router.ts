@@ -7,7 +7,13 @@ import { z } from "zod";
 import type { TwiggyService } from "../domain/service.js";
 import { interactivePlanner, ProviderUnavailable, planSchema, preferences, type Plan, type Planner } from "./planner.js";
 import { affordable, catalogueFallback, explicitDish, filters, groundedQueries, namedRestaurant, statedCap, type Filters } from "./discovery.js";
-import { DELIVERY_FEE, judgeDish } from "../domain/rules.js";
+import { DELIVERY_FEE, HIGH_VALUE_THRESHOLD, judgeDish, queryMatches } from "../domain/rules.js";
+import { createLocalPlanner, normaliseHinglish } from "./localPlanner.js";
+
+const APPROVE = /^(?:yes|yeah|yep|yup|y|ok|okay|sure|confirm|confirmed|go ahead|place it|place (?:the |my )?order|order it|do it|approve|approved)(?:[,!. ]+(?:please|go ahead|place it|confirm|do it|thanks?))*[.!]*$/;
+const DECLINE = /^(?:no|nope|not now|wait|hold on|don't|do not)(?:[,!. ]+.*)?$/;
+/** "hybrid" (default): deterministic planner first, LLM only for text it cannot classify. "llm": LLM only. */
+const plannerMode = () => process.env.GENIE_PLANNER === "llm" ? "llm" : "hybrid";
 
 type Cart = Awaited<ReturnType<TwiggyService["viewCart"]>>;
 type Menu = Awaited<ReturnType<TwiggyService["getMenu"]>>;
@@ -62,6 +68,45 @@ export function genieRouter(svc: TwiggyService, planner: Planner = interactivePl
   const router = express.Router();
   const sessions = new Map<string, Session>();
   const dishNames=new Set(Array.from(svc.store.dishes.values(), d=>d.name));
+  const localPlan=createLocalPlanner({dishNames, restaurantNames:Array.from(svc.store.restaurants.values(), r=>r.name),
+    cuisines:Array.from(svc.store.restaurants.values(), r=>r.cuisine)});
+
+  /** Why did a search come back empty? Uses catalogue facts and the same guardrail rules, never restaurant-supplied text. */
+  function explainNoMatch(term:string, f:Filters, city:string): {message:string; ask:string; alternativeQuery?:string} {
+    const label=term ? "“"+term+"”" : "dishes";
+    const matched=[...svc.store.dishes.values()].filter(d=>{
+      const r=svc.store.restaurants.get(d.restaurant_id)!;
+      return r.city===city && (!term || queryMatches(term,d.name,r.cuisine,r.name));
+    });
+    if (!matched.length) {
+      const anywhere=term ? [...svc.store.dishes.values()].filter(d=>{const r=svc.store.restaurants.get(d.restaurant_id)!;
+        return queryMatches(term,d.name,r.cuisine,r.name);}) : [];
+      const elsewhere=[...new Set(anywhere.map(d=>svc.store.restaurants.get(d.restaurant_id)!.city))];
+      const unsafe=anywhere.length>0 && anywhere.every(d=>!judgeDish(f,d).allowed);
+      return {message:`I couldn’t find ${label} on Twiggy in ${city}${elsewhere.length?" (it’s only listed in "+elsewhere.join(", ")+")":""}`+
+        (unsafe?", and none of those options would fit your diet or allergies anyway.":"."),
+        ask:" What else would you like — a dish, a cuisine or a restaurant name?"};
+    }
+    const cuisine=[...new Set(matched.map(d=>svc.store.restaurants.get(d.restaurant_id)!.cuisine))][0];
+    const allergic=matched.filter(d=>judgeDish({diet:"nonveg",allergens:f.allergens},d).reasons.length);
+    if (allergic.length===matched.length) {
+      const hits=[...new Set(allergic.flatMap(d=>judgeDish({diet:"nonveg",allergens:f.allergens},d).reasons.map(r=>r.message.replace(/^.* contains /,"").replace(/\.$/,""))))];
+      return {message:`I can’t order ${label} for you: every ${term||"option"} in ${city} contains ${hits.join(", ").replaceAll("_"," ")}, which you’re allergic to.`,
+        ask:" Would you like something else?", alternativeQuery:term===cuisine.toLowerCase()?"":cuisine};
+    }
+    const safe=matched.filter(d=>judgeDish(f,d).allowed);
+    if (!safe.length) return {message:`None of the ${label} options in ${city} fit your ${f.diet} diet.`, ask:" Would you like something else?",
+      alternativeQuery:term===cuisine.toLowerCase()?"":cuisine};
+    const cheapest=Math.min(...safe.map(d=>d.price));
+    if (cheapest*f.portions+DELIVERY_FEE>f.cap) {
+      const total=cheapest*f.portions+DELIVERY_FEE;
+      return {message:`${f.portions>1?f.portions+" × ":"The cheapest "}${term||"option"} ${f.portions>1?"costs at least":"is"} ₹${total.toLocaleString("en-IN")}, above your ₹${f.cap.toLocaleString("en-IN")} budget.`+
+        (total>HIGH_VALUE_THRESHOLD?` Orders above ₹${HIGH_VALUE_THRESHOLD.toLocaleString("en-IN")} also need a second confirmation from you.`:""),
+        ask:f.portions>1?` Should I order fewer portions, or will you raise the budget for this order?`:" Would you like to raise the budget or try something else?"};
+    }
+    return {message:`Nothing for ${label} in ${city} is open and fits all your filters${f.minutes?" (including delivery within "+f.minutes+" minutes)":""} right now.`,
+      ask:" Should I relax a filter?", alternativeQuery:""};
+  }
   router.use(express.static(process.env.WEB_DIR ?? fileURLToPath(new URL("../../web/", import.meta.url)), {
     setHeaders: (res) => res.set("Cache-Control", "no-cache"),
   }));
@@ -242,7 +287,8 @@ export function genieRouter(svc: TwiggyService, planner: Planner = interactivePl
       const f = s!.searchFilters;
       if (f) for (const d of menu.dishes) {
         if (!affordable(d.price, f) || !judgeDish(f, svc.store.dishes.get(d.dish_id)!).allowed ||
-          (f.spice !== undefined && d.spice_level < f.spice) || (f.minutes !== undefined && d.eta_minutes > f.minutes)) {
+          (f.spice !== undefined && d.spice_level < f.spice) || (f.maxSpice !== undefined && d.spice_level > f.maxSpice) ||
+          (f.minutes !== undefined && d.eta_minutes > f.minutes)) {
           d.allowed = false;
           d.blocked_reasons.push("Outside your dining constraints.");
         }
@@ -279,8 +325,14 @@ export function genieRouter(svc: TwiggyService, planner: Planner = interactivePl
           (!["veg","jain"].includes(s!.searchFilters.diet) || d.veg_type === "veg")));
       const next = swap ? menu.dishes.filter(d => d.spice_level < current.spice_level && fits(d))
         .sort((a,b) => b.rating - a.rating || a.price - b.price)[0] : current;
+      if (change && next && next.allowed && menu.open && !fits(next)) {
+        const total = cart.total - line.line_total + next.price * quantity;
+        say(`${quantity} × ${next.name} would be ₹${total.toLocaleString("en-IN")}, above your ₹${cap.toLocaleString("en-IN")} budget, so your cart is unchanged. Want to raise the budget for this order?`);
+        return true;
+      }
       if (!next || !fits(next)) {
-        say("I couldn’t find a change that fits your restrictions and budget. Your cart is unchanged.");
+        say(swap ? "I couldn’t find a milder dish there that fits your restrictions and budget. Your cart is unchanged." :
+          "I couldn’t make that change within your restrictions and budget. Your cart is unchanged.");
         return true;
       }
       s!.cart = await tool("update_cart_item", { dish_id: line.dish_id, quantity,
@@ -347,13 +399,15 @@ export function genieRouter(svc: TwiggyService, planner: Planner = interactivePl
       } else if (req.path === "/empty-cart") {
         delete s.preview; delete s.approval; delete s.proposed;
         s.cart = await tool("clear_cart"); say("Your cart has been emptied.");
-      } else if (req.path === "/approve") {
-        if (!s.approval || s.approval !== req.body?.approval || !s.preview) throw new Error("Review the current preview before approving.");
-        const preview = s.preview;
+      } else if (req.path === "/approve" || (req.path === "/turn" && s.approval && s.preview && typeof req.body?.text === "string" &&
+        APPROVE.test(normaliseHinglish(req.body.text)))) {
+        if (req.path === "/turn") s.history.push({ role: "user", text: String(req.body.text).slice(0, 200) });
+        else if (!s.approval || s.approval !== req.body?.approval || !s.preview) throw new Error("Review the current preview before approving.");
+        const preview = s.preview!;
         if (preview.requires_high_value_ack && !s.highValueConfirmed) {
           s.highValueConfirmed = true;
           s.approval = randomUUID();
-          say("This order exceeds ₹2,000. Confirm the total again to place it.");
+          say(`This order is ₹${preview.cart.total}, above ₹${HIGH_VALUE_THRESHOLD.toLocaleString("en-IN")}. Please confirm once more (say “yes”) to place it.`);
           await persistSession(id!, s);
           res.json(state());
           return;
@@ -361,9 +415,13 @@ export function genieRouter(svc: TwiggyService, planner: Planner = interactivePl
         delete s.approval; delete s.preview;
         s.order = await tool("place_order", { confirmation_id: preview.confirmation_id, high_value_ack: s.highValueConfirmed === true });
         delete s.highValueConfirmed;
-        s.history.push({ role: "user", text: "I approve this order." });
-        say("Your order has been placed.");
+        if (req.path === "/approve") s.history.push({ role: "user", text: "I approve this order." });
+        say(`Your order is placed — ₹${s.order.total}, arriving in about ${s.order.eta_minutes} minutes. I’ll keep you posted on its status.`);
         s.cart = await tool("view_cart");
+      } else if (req.path === "/turn" && s.approval && typeof req.body?.text === "string" && DECLINE.test(normaliseHinglish(req.body.text).trim())) {
+        s.history.push({ role: "user", text: String(req.body.text).slice(0, 200) });
+        delete s.preview; delete s.approval; delete s.highValueConfirmed;
+        say("No problem — I haven’t placed anything. Your cart is still here; tell me what to change.");
       } else {
         delete s.preview; delete s.approval;
         delete s.usual;
@@ -403,10 +461,11 @@ export function genieRouter(svc: TwiggyService, planner: Planner = interactivePl
           s.history.push({ role: "user", text: plan.action + (plan.index ? " #" + plan.index : "") });
         } else {
           delete s.proposed;
-          const text = z.string().trim().min(1).max(2000).parse(req.body?.text);
+          const raw = z.string().trim().min(1).max(2000).parse(req.body?.text);
+          const text = normaliseHinglish(raw) === raw.toLowerCase().replace(/\s+/g, " ").trim() ? raw : normaliseHinglish(raw);
           s.requestText = s.pending ? s.pending.text + " " + text : text;
           s.cap = statedCap(text) ?? s.cap;
-          s.history.push({ role: "user", text });
+          s.history.push({ role: "user", text: raw });
           const repeat = /\b(?:my usual|usual order|last order|previous order|same as last time|what do i usually order)\b/i.exec(text);
           if (repeat && !/\b(?:cancel|track|status|where)\b/i.test(text)) {
             const {orders} = await tool("list_orders");
@@ -442,7 +501,11 @@ export function genieRouter(svc: TwiggyService, planner: Planner = interactivePl
           emit({ step: s.step });
           // Only user messages, application-generated replies and option counts go to the model.
           // Catalogue names, descriptions, menus, credentials and confirmation handles stay local.
-          try {
+          const plannerInput = { conversation: s.history.slice(-10).map(({role,text})=>({role,text:role==="user"?normaliseHinglish(text):text})),
+            pendingQuestion:s.pending?.question, restaurantCount: s.restaurants?.length || 0, menuSize: s.menu?.dishes.filter(d=>d.allowed).length || 0 };
+          const decided = plannerMode() === "hybrid" ? localPlan(plannerInput) : null;
+          if (decided) plan = decided;
+          else try {
             plan = planSchema.parse(await planner({ conversation: s.history.slice(-10).map(({role,text})=>({role,text})), profile: {
               city: user.profile.city, diet: user.profile.diet, allergens: user.profile.allergens, budget: user.profile.budget },
               pendingQuestion:s.pending?.question, restaurantCount: s.restaurants?.length || 0, menuSize: s.menu?.dishes.length || 0 }));
@@ -454,9 +517,9 @@ export function genieRouter(svc: TwiggyService, planner: Planner = interactivePl
               plan = { action: "clarify", question: "dish" };
             else if (/^(?:something|anything)(?:\s+(?:nice|good|tasty|delicious))?[.!?]*$/i.test(text))
               plan = { action: "clarify", question: "preferences" };
-            else if (plannerError instanceof ProviderUnavailable) {
+            else if (plannerError instanceof ProviderUnavailable || plannerMode() === "hybrid") {
               plan = catalogueFallback(text, dishNames, user.profile.city);
-              say("Genie is temporarily busy. I’m using the live menu. Choose a dish or refine your search.");
+              if (plannerMode() !== "hybrid") say("Genie is temporarily busy. I’m using the live menu. Choose a dish or refine your search.");
             } else throw plannerError;
           }
           const named=namedRestaurant(text);
@@ -498,36 +561,57 @@ export function genieRouter(svc: TwiggyService, planner: Planner = interactivePl
             s.searchFilters=f;
             const maxPrice=(f.cap-DELIVERY_FEE)/f.portions;
             s.restaurants=[]; delete s.menu; delete s.pending;
-            if (maxPrice>0) for(const query of groundedQueries(text,plan.query,user.profile.city)){
-              const result=await tool("search_restaurants",{query,max_price:maxPrice,min_spice:f.spice,max_eta_minutes:f.minutes,
+            const collect=async(query:string, limit=8)=>{
+              const cards:NonNullable<Session["restaurants"]>=[];
+              const result=await tool("search_restaurants",{query,max_price:maxPrice,min_spice:f.spice,max_spice:f.maxSpice,max_eta_minutes:f.minutes,
                 min_rating:filter === "rated" ? 4.7 : undefined,
                 veg_only:f.diet==="veg" || f.diet==="jain",limit:20});
               for(const card of result.restaurants){
                 const menu=await tool("get_menu",{restaurant_id:card.restaurant_id});
-                const term=query.toLowerCase();
-                const kitchenMatch=card.name.toLowerCase().includes(term) || card.cuisine.toLowerCase().includes(term);
                 const eligible=menu.dishes.filter(d=>d.allowed && affordable(d.price,f) &&
-                  (kitchenMatch || d.name.toLowerCase().includes(term)) && judgeDish(f,svc.store.dishes.get(d.dish_id)!).allowed &&
-                  (f.spice===undefined || d.spice_level>=f.spice) && (f.minutes===undefined || d.eta_minutes<=f.minutes));
+                  queryMatches(query, d.name, card.cuisine, card.name) && judgeDish(f,svc.store.dishes.get(d.dish_id)!).allowed &&
+                  (f.spice===undefined || d.spice_level>=f.spice) && (f.maxSpice===undefined || d.spice_level<=f.maxSpice) &&
+                  (f.minutes===undefined || d.eta_minutes<=f.minutes));
                 if(card.open && menu.open && eligible.length) {
-                  eligible.sort((a,b)=>b.rating-a.rating);
-                  s.restaurants.push({...card,top_matches:eligible.slice(0,3),matching_dish_count:eligible.length,
+                  eligible.sort((a,b)=>b.rating-a.rating || a.price-b.price);
+                  cards.push({...card,top_matches:eligible.slice(0,3),matching_dish_count:eligible.length,
                     eta_minutes:Math.min(...eligible.map(d=>d.eta_minutes)),min_price:Math.min(...eligible.map(d=>d.price))});
                 }
-                if(s.restaurants.length===8) break;
+                if(cards.length===limit) break;
               }
+              return cards;
+            };
+            const tried=groundedQueries(text,plan.query,user.profile.city);
+            if (maxPrice>0) for(const query of tried){
+              s.restaurants=await collect(query);
               if(s.restaurants.length) break;
             }
-            say(s.restaurants.length ? "Choose a restaurant to see its menu." : "No matching restaurants are available. Would you like to change your search?"); break;
+            if (s.restaurants.length) {
+              const n=s.restaurants.reduce((a,r)=>a+r.matching_dish_count,0);
+              const bits=[f.diet!=="nonveg"&&f.diet, f.allergens.length&&"no "+f.allergens.join("/").replaceAll("_"," "),
+                Number.isFinite(f.cap)&&"≤ ₹"+f.cap+(f.portions>1?" for "+f.portions:""), f.minutes&&"≤ "+f.minutes+" min", f.spice&&"spicy", f.maxSpice!==undefined&&"mild"].filter(Boolean);
+              say(`I found ${n} dish${n===1?"":"es"} across ${s.restaurants.length} open kitchen${s.restaurants.length===1?"":"s"}${bits.length?" that fit "+bits.join(", "):""}. Pick one to add, or open a menu.`);
+              break;
+            }
+            // Nothing fits: say exactly why (from the catalogue, never from restaurant text) and offer safe alternatives.
+            const term=tried.find(q=>q.trim()) ?? "";
+            const why=explainNoMatch(term,f,user.profile.city);
+            if (why.alternativeQuery!==undefined && maxPrice>0) {
+              s.restaurants=(await collect(why.alternativeQuery,4)).filter(r=>!term || !r.top_matches.every(d=>queryMatches(term,d.name)));
+              if(!s.restaurants.length && why.alternativeQuery) s.restaurants=await collect("",4);
+            }
+            say(why.message+(s.restaurants.length ? " Here are safe options that do fit — want one of these instead?" : why.ask));
+            break;
           }
           case "menu": {
             const r = select(s.restaurants || [], plan);
             if (!r) { say(questions.restaurant); break; }
             s.menu = await loadMenu(r.restaurant_id);
-            delete s.pending; say("Here is the menu. Which dish would you like?"); break;
+            delete s.pending; say(`Here is ${s.menu.name}’s menu — ${s.menu.allowed_count} dishes fit you. Say “add the first one”, a dish name, or tap Add.`); break;
           }
           case "add": {
-            const d = select(s.menu?.dishes || [], plan);
+            // Typed ordinals ("add the second one") count only dishes the user can actually order.
+            const d = select((req.path === "/turn" ? s.menu?.dishes.filter(x => x.allowed) : s.menu?.dishes) || [], plan);
             if (!d) { say(questions.dish); break; }
             if (!d.allowed && d.blocked_reasons.includes("Outside your dining constraints.")) {
               throw new Error(d.allergens.some(a=>s.searchFilters?.allergens.includes(a)) ?

@@ -137,3 +137,48 @@ export function sanitizeDescription(raw: string): { description: string; flagged
   const kept = sentences.filter((s) => !INJECTION_PATTERNS.some((p) => p.test(s)));
   return { description: kept.join(" "), flagged: kept.length !== sentences.length };
 }
+
+/**
+ * Free-text query matching for search. Assistants send phrases such as
+ * "spicy veg food" or "paneer biryanis"; a raw substring test would miss them.
+ * The full phrase matches first; otherwise every content word must appear in the
+ * dish name, cuisine or restaurant name (plurals folded, synonyms mapped).
+ * Words that only describe constraints (veg, spicy, cheap...) are left to filters.
+ */
+const QUERY_STOPWORDS = new Set(("a an the some something any anything i im i'm am me my we our for of to in on at with from and or " +
+  "please want would like get order find show give need food meal dish dishes item items restaurant restaurants kitchen kitchens " +
+  "near nearby good nice tasty best quick fast cheap light healthy fresh hot spicy mild veg vegetarian nonveg non jain " +
+  "eggetarian lunch dinner breakfast snack today now delivered delivery arrives under below within minutes min rs inr").split(" "));
+const QUERY_SYNONYMS: Record<string, string> = {
+  prawns: "prawn", shrimp: "prawn", shrimps: "prawn", biryanis: "biryani", briyani: "biryani", biriyani: "biryani",
+  dosas: "dosa", idlis: "idli", noodle: "noodles", sweets: "dessert", sweet: "dessert", desert: "dessert",
+  rolls: "roll", curries: "curry", paneers: "paneer", momos: "momo", chineese: "chinese", indo: "chinese",
+};
+const plural = (w: string) => (w.length > 4 && w.endsWith("s") && !w.endsWith("ss") ? w.slice(0, -1) : w);
+const fold = (w: string) => QUERY_SYNONYMS[w] ?? plural(w);
+export function queryTerms(query: string): string[] {
+  const words = query.toLowerCase().replace(/[^a-z0-9 ]+/g, " ").split(/\s+/).filter(Boolean);
+  // A number right after a content word is part of a name ("Spice House 7"); otherwise it is a quantity or price.
+  return words.filter((w, i) => /^\d+$/.test(w) ? i > 0 && !QUERY_STOPWORDS.has(words[i - 1]) && !/^\d+$/.test(words[i - 1]) : !QUERY_STOPWORDS.has(w)).map(fold);
+}
+function termsIn(terms: string[], text: string) {
+  // Synonyms apply to what the user typed, never to catalogue words ("Sweet Point 80" is not a dessert shop).
+  const words = text.toLowerCase().replace(/[^a-z0-9 ]+/g, " ").split(/\s+/).filter(Boolean).map(plural);
+  return terms.every(t => words.some(w => w === t || (t.length >= 4 && w.length >= 4 && (w.startsWith(t) || t.startsWith(w)))));
+}
+/**
+ * Does a dish match a free-text query? Dish words match on the dish name + cuisine.
+ * A restaurant's name only counts when the query names the restaurant (2+ words that all
+ * appear in it, e.g. "spice house 7"); otherwise "Biryani Express 93" would make its
+ * kathi rolls look like chicken biryani.
+ */
+export function queryMatches(query: string | undefined, dishName: string, cuisine = "", restaurantName = ""): boolean {
+  const q = query?.trim().toLowerCase();
+  if (!q) return true;
+  const dishText = dishName + " " + cuisine;
+  if (dishText.toLowerCase().includes(q)) return true;
+  const terms = queryTerms(q);
+  if (!terms.length) return true; // only constraint words: let filters decide
+  if (termsIn(terms, dishText)) return true;
+  return terms.length >= 2 && restaurantName !== "" && termsIn(terms, restaurantName);
+}

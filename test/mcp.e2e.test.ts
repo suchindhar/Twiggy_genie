@@ -134,4 +134,21 @@ describe("MCP over Streamable HTTP", () => {
     await a.close();
     await b.close();
   });
+
+  it("understands the natural phrases an external assistant sends to search_restaurants", async () => {
+    const c = await connect(await token({ diet: "veg", allergens: ["peanut"], city: "Hyderabad", budget: 5000 }));
+    const biryani = (await call(c, "search_restaurants", { query: "paneer biryanis" })).structuredContent;
+    expect(biryani.count).toBeGreaterThan(0);
+    for (const r of biryani.restaurants) for (const d of r.top_matches) {
+      expect(d.name).toMatch(/paneer biryani/i);
+      expect(d.veg_type).toBe("veg");
+      expect(d.allergens).not.toContain("peanut");
+    }
+    const spicy = (await call(c, "search_restaurants", { query: "spicy veg food", min_spice: 4 })).structuredContent;
+    expect(spicy.count).toBeGreaterThan(0);
+    // A restaurant's name alone must not make unrelated dishes match.
+    const none = (await call(c, "search_restaurants", { query: "spice house 7" })).structuredContent;
+    expect(none.count).toBe(0);
+    await c.close();
+  });
 });

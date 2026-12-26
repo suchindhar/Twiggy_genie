@@ -23,13 +23,18 @@ checkout approvals are excluded from that snapshot.
    “My usual” uses the authenticated list_orders tool to find a frequent eligible meal.
    The browser can request a fresh preview of that meal. The server checks ownership
    again before reordering.
-4. The planner receives conversation context, preferences and option counts. It produces
-   a validated action. Model retries finish before commerce actions. Genie verifies
-   suggestions against actual menus. Catalogue descriptions stay outside the prompt.
+4. Every chat turn goes to the deterministic planner first (src/genie/localPlanner.ts),
+   which normalises Hinglish and returns a bounded action or null. Only null goes to the
+   LLM planner, which receives conversation context, preferences and option counts and
+   returns a validated action; catalogue descriptions stay outside the prompt. Genie then
+   applies every stated constraint (diet, allergens, budget ÷ portions, spice, ETA), calls
+   search_restaurants and get_menu, and keeps only dishes that pass the same guardrail rules.
+   An empty result is explained from catalogue facts with safe alternatives.
    Chat streams progress and tool names as newline-delimited JSON, then sends the final
    response. Cart edits can resolve directly from the current cart and menu.
    An authenticated SSE connection checks order ownership and sends status changes
    to chat and order details until delivery or cancellation.
+5. Voice (web/voice.js) turns speech into the same chat turn and reads replies aloud.
 
 ## Checkout and safety
 
@@ -39,8 +44,9 @@ user, cart, prices, destination and profile. Checkout revalidates those details 
 budget. The repository consumes the preview, inserts the order and clears the cart in
 one operation. PostgreSQL locks the preview and cart during checkout.
 
-Genie's approval endpoint is separate from chat. A high-value preview requires two
-distinct approvals. External MCP clients are responsible for asking their users before
+Genie places an order only from a server-held preview, after the user says “yes” in chat
+or presses the approval button; a high-value preview requires two distinct approvals and
+“no” clears the pending approval. External MCP clients are responsible for asking their users before
 calling the placement tool. The simulator derives status from elapsed time.
 
 ## Deployment checks

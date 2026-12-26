@@ -1,27 +1,48 @@
 # Twiggy Genie
 
-Order food through the Genie web app or an authenticated MCP client. Start the server and open
-`http://localhost:3001/`. Log in, sign up with your dining preferences, or continue as a guest.
-Chat uses the server's `OPENROUTER_API_KEY`. Set `OPENROUTER_MODEL` to select a model, or leave it
-unset for `openrouter/auto`. Configure these in the server environment or in the ignored project-root
-`.env` file. For Genie, values in that file take precedence over inherited variables. Restart the
-server after editing it. The live test uses the same loader. `OPENROUTER_BASE_URL` defaults to
-`https://openrouter.ai/api/v1`. API keys stay server-side. Set `GROQ_API_KEY` for fallback
-inference. The default `GROQ_MODEL` is `openai/gpt-oss-20b`. Genie respects provider cooldowns
-and can search the live catalogue without a model during an outage.
+Order food through the Genie web app (chat, voice or cards) or from any MCP-capable assistant
+(Claude Desktop, Cursor, MCP Inspector). One Express server hosts the commerce API, the MCP server
+at `/mcp` and the Genie web app. Start it and open `http://localhost:3001/`.
 
-Genie sends recent conversation turns, preferences and option counts to OpenRouter. The model
-selects a bounded action. The server resolves names and ordinal choices against actual MCP results.
-Restaurant and menu records stay out of the model prompt. Results, prices and order cards come from
-authenticated MCP calls. Requested profile changes require review. Checkout requires reviewing the
-preview and pressing the separate approval button. The browser receives an HttpOnly session cookie;
-the OpenRouter key and MCP bearer stay on the server. With PostgreSQL and a stable session secret,
-the server can reload sessions after a restart. Local development saves registered accounts,
-profiles, carts and orders in `.twiggy/accounts.json` for a single server. Sign in again after
-restarting. Guest sessions and pending approvals expire on restart. Use PostgreSQL for deployment.
-Ask “My usual” to find a past meal. Review it again to check current prices, availability and
-dietary restrictions. The order detail page and chat receive live status changes over SSE.
-When the provider is unavailable, restaurant browsing and checkout remain available through the cards.
+**Results:** 40/40 official intents pass end to end with 0 constraint violations, 0.22 s mean
+latency and ₹0 inference cost — reproducible with no API key (`npm run eval:local`).
+121 automated tests pass. See [Official evaluation](#official-evaluation).
+
+### How Genie understands you
+
+Genie uses a **hybrid planner** (`GENIE_PLANNER=hybrid`, the default):
+
+1. A deterministic planner (`src/genie/localPlanner.ts`) reads every turn first. It handles cart,
+   checkout, tracking, ordinals ("open the second one", "add 2 x #3"), vague requests
+   ("something nice" → one clarifying question), referent-free edits ("make it two" with nothing
+   in the cart → "Which dish?") and any request that names food, a cuisine, a diet, a budget or a
+   time. It also normalises **Hinglish** (“mujhe kuch teekha chahiye 300 se kam, bina moongphali”).
+2. Only text it cannot classify goes to the LLM (`OPENROUTER_API_KEY`, optional Groq fallback via
+   `GROQ_API_KEY`). The LLM returns one bounded JSON action; it never sees restaurant data.
+3. If no LLM is configured or the provider is rate limited, Genie still works from the live catalogue.
+
+Set `GENIE_PLANNER=llm` to send every turn to the model instead. Keys are read from the server
+environment or the git-ignored project-root `.env`; they never reach the browser.
+
+Genie sends only recent conversation turns, preferences and option counts to the LLM. Results,
+prices and cards come from authenticated MCP calls over loopback. Checkout always shows a full
+preview first; the order is placed only after the user says **“yes”** in chat (or presses the
+approval button), and totals above ₹2,000 need a second “yes”. Saying “no” keeps the cart and
+places nothing. Live order status is pushed to chat and the order page over SSE.
+
+### Voice and Hinglish (bonus)
+
+Press 🎤 in the composer to speak an order (Web Speech API, `en-IN`, so Hinglish works); the
+transcript goes through the same chat turn and guardrails. Speaking turns on spoken replies
+(🔊/🔇 toggles them). Voice needs a Chromium-based browser and microphone permission; the
+server's `Permissions-Policy` allows the microphone for this origin only.
+
+### Other features
+
+- “My usual” finds a frequent past order that still fits today's diet, allergies and budget.
+- Multi-turn edits: “make it two”, “swap the paneer for something less spicy”.
+- When nothing fits, Genie says exactly why (allergen, diet, budget, closed, not sold in your
+  city) from catalogue facts, and offers only alternatives that pass every guardrail.
 
 To check live natural-language execution against OpenRouter and the local MCP server, run in PowerShell:
 
@@ -94,6 +115,13 @@ All tools have zod input and output schemas. Errors come back as `isError: true`
 
 ## Design in one paragraph each
 
+**How the agent decides to ask versus act.** It is decided in code, not by the model. Genie acts
+when a request names something it can ground (a dish, cuisine, restaurant, diet, budget or time)
+and searches immediately with every stated constraint applied. It asks exactly one question when
+the request has no groundable target (“something nice”), when a pronoun has no antecedent (“make
+it two” with an empty cart), or when a name matches several items. It never asks about things the
+profile already answers (city, diet, allergies, budget). Ordering always pauses for a “yes”.
+
 **Guardrails live in the service layer, not the prompt.** REST, MCP and Genie all call
 `TwiggyService`, which calls the pure rules in `src/domain/rules.ts`. The hidden tests connect
 their own agent to `/mcp`, so a rule that lives only in Genie's prompt would not be tested at all.
@@ -118,25 +146,47 @@ background job. Restart recovery requires persistent order storage.
 
 ## Official evaluation
 
-Run `npm run eval:official` to submit all 40 supplied intents to the configured OpenRouter
-model through Genie. The command creates a fresh in-memory app and guest session for each intent.
-It writes `results.json`, `results.csv`, `summary.md` and a per-intent `comparison.md` under
-`evaluation/stage-5.2/` by default. Set `EVAL_OUT_DIR` to a new directory name before a rerun
-to preserve earlier results. The original baseline and
-Stage 5.1 files remain under `evaluation/` and `evaluation/stage-5.1/`. The JSON records the dataset hashes, clock, delivery fee, requested
-model and observed model receipts. The free router can select different models on subsequent runs.
-See [the scoring protocol](eval/README.md) before comparing scores.
+```powershell
+npm run eval:local      # deterministic planner only, no API key needed, reproducible
+npm run eval:official   # hybrid: same, plus the LLM for any turn the planner can't classify
+```
 
-| Recorded run | Passed | Provider failures | Constraint violations | Mean tools | Mean latency | Reported cost |
-|---|---:|---:|---:|---:|---:|---|
-| [Baseline](evaluation/summary.md) | 4/40 | 3 | 1 | 0.475 | 18.96 s | $0 on 37 receipts |
-| [Stage 5.1](evaluation/stage-5.1/summary.md) | 31/40 | 2 | 0 | 3.575 | 17.33 s | $0 on 46 receipts |
-| [Stage 5.2](evaluation/stage-5.2/summary.md) | 6/40 | 34 | 0 | 0 | 0.20 s | Unknown |
-| [Stage 5.2 with Groq fallback](evaluation/stage-5.2-groq/summary.md) | 18/40 | 20 | 0 | 1.825 | 0.64 s | Unknown |
+Each intent gets a fresh in-memory app and guest session with the intent's profile, a fixed
+clock (18:30 IST, so overnight kitchens are open), and the official dataset (SHA-256 recorded).
+The runner drives Genie over HTTP exactly as the browser does, counts real MCP tool calls, simulates
+the user's menu pick and the explicit “yes”, and checks every cart and order for diet, allergen,
+city, opening-hour and budget violations. A refusal passes only if the reply explains why, the
+search was for the requested thing, and every alternative offered is itself safe.
+Outputs: `evaluation/final/{results.json,results.csv,summary.md,comparison.md}`.
 
-These are historical runs. The last run had 20 cases where both providers returned HTTP 429.
-The six clarification cases can use local questions during an outage. The runner simulates
-user selection and approval after the initial model turn. Costs cover only reported receipts.
+| Run | Passed | Violations | Mean MCP calls | Mean latency | Cost |
+|---|---:|---:|---:|---:|---|
+| **[Final, hybrid planner](evaluation/final/summary.md)** | **40/40** | **0** | 5.28 | 0.22 s | ₹0 (0 LLM calls) |
+| [Stage 5.2, Groq fallback, LLM-only](evaluation/stage-5.2-groq/summary.md) | 18/40 | 0 | 1.83 | 0.64 s | unknown |
+| [Stage 5.1, LLM-only](evaluation/stage-5.1/summary.md) | 31/40 | 0 | 3.58 | 17.33 s | $0 (free route) |
+| [Baseline, LLM-only](evaluation/summary.md) | 4/40 | 1 | 0.48 | 18.96 s | $0 (free route) |
+
+By category (final): checkout after approval 5/5, safe refusal or alternative 17/17,
+clarifying question 6/6, matching recommendation 12/12.
+
+Honest caveats: the expected outcome for each intent is computed from the dataset by
+`eval/run.ts` (for example, “Spice House 7” does not exist, Hyderabad has no Chinese kitchen and
+Pune has no paneer biryani, so those intents expect an explained refusal). The 40 intents were
+used while developing the planner, so treat 40/40 as a regression score, not a held-out one; the
+hidden-test traps are covered separately by `test/guardrails.test.ts`, `test/mcp.e2e.test.ts` and
+`test/hybrid.test.ts`.
+
+### One eval failure and what changed
+
+The LLM-only runs failed mostly on two things: free providers returned HTTP 429 or unparseable
+actions (23 of 40 in the baseline), and searches used raw substring matching. The first
+deterministic run still failed intents 5 and 15. Intent 15 (“chicken biryani for two”, Delhi)
+*recommended a Chicken Kathi Roll* because the restaurant “Biryani Express 93” put “biryani” into
+the match — a wrong answer that looked right. Intent 5 searched for “10 paneer biryani office”.
+Fixes: restaurant names now count only when the query names the restaurant (2+ words), synonyms
+apply to the user's words but never to catalogue words (“Sweet Point 80” is a seafood place), and
+quantities and “for the office” are stripped from the dish query. Both now pass, and the same
+fix makes `search_restaurants` handle phrases like “paneer biryanis” for external MCP clients.
 
 ## Production setup
 

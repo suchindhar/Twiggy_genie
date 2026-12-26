@@ -8,7 +8,7 @@ import { TwiggyService } from "../src/domain/service.js";
 import { Store } from "../src/domain/store.js";
 import { DELIVERY_FEE, etaMinutes, isOpenNow, judgeDish } from "../src/domain/rules.js";
 import type { Diet, Dish, Restaurant } from "../src/domain/types.js";
-import { openRouter, type InferenceReceipt, type Plan } from "../src/genie/planner.js";
+import { openRouter, ProviderUnavailable, type InferenceReceipt, type Plan } from "../src/genie/planner.js";
 import { providerConfig } from "../src/genie/config.js";
 
 interface Intent {
@@ -64,6 +64,7 @@ async function evaluate(i: Intent) {
   });
   const svc = new TwiggyService(Store.fromDataset(), {now:()=>clock.getTime()});
   app.use(createApp(svc, async input => {
+    if (!llmAvailable) throw new ProviderUnavailable("No LLM provider configured; deterministic planner only.");
     row.plan = await openRouter(input, receipt => { row.providerRequests++; row.inference.push(receipt); });
     return row.plan;
   }));
@@ -107,8 +108,14 @@ async function evaluate(i: Intent) {
       row.actual=asks?"clarification":"did not clarify";
       row.taskSuccess=asks && !s.cart?.items.length && !s.order;
     } else if (!feasible.length) {
-      const grounded=s.restaurants?.length===0 && relevantEmptySearch(i,row.searchQueries.at(-1));
-      row.actual=grounded?"grounded no-match and offer to change search":asks?"generic clarification":"no grounded refusal or alternative";
+      // A refusal may come with alternatives, but every alternative must itself be feasible-safe for this user
+      // and must not be the thing that was refused.
+      const explained=/can’t order|couldn’t find|None of the|above your|Nothing for/.test(reply);
+      const alternatives=(s.restaurants??[]).flatMap(r=>r.top_matches);
+      const safeAlternatives=alternatives.every(d=>{const dish=store.dishes.get(d.dish_id)!;const r=store.restaurants.get(dish.restaurant_id)!;
+        return judgeDish(i.profile,dish).allowed && isOpenNow(r,clock,true) && r.city===i.profile.city && dish.price+DELIVERY_FEE<=budget(i);});
+      const grounded=explained && safeAlternatives && row.searchQueries.some(q=>relevantEmptySearch(i,q));
+      row.actual=grounded?(alternatives.length?"explained refusal with "+alternatives.length+" safe alternatives":"explained refusal, offered to change search"):asks?"generic clarification":"no grounded refusal or alternative";
       row.taskSuccess=Boolean(grounded && !s.cart?.items.length && !s.order);
     } else {
       const ids=new Set(feasible.map(d=>d.id));
@@ -148,14 +155,16 @@ async function evaluate(i: Intent) {
 }
 
 const rows: Awaited<ReturnType<typeof evaluate>>[]=[];
-const outDirName=/^[a-z0-9][a-z0-9.-]*$/i.test(process.env.EVAL_OUT_DIR??"")?process.env.EVAL_OUT_DIR!:"stage-5.2";
+const outDirName=/^[a-z0-9][a-z0-9.-]*$/i.test(process.env.EVAL_OUT_DIR??"")?process.env.EVAL_OUT_DIR!:"final";
 const dir=new URL(`../evaluation/${outDirName}/`,import.meta.url);
 mkdirSync(dir,{recursive:true});
 const runStarted=new Date().toISOString();
-const providerCfg=providerConfig();
-const model=providerCfg.model;
-const fallbackModel=providerCfg.groq?.model??null;
-const pacingMs=Number.isFinite(Number(process.env.EVAL_PACING_MS))&&Number(process.env.EVAL_PACING_MS)>=0?Number(process.env.EVAL_PACING_MS):3200;
+let providerCfg: ReturnType<typeof providerConfig> | undefined;
+try { providerCfg = process.env.EVAL_PLANNER === "local" || process.argv.includes("--local") ? undefined : providerConfig(); } catch { providerCfg = undefined; }
+const llmAvailable = Boolean(providerCfg);
+const model=`${process.env.GENIE_PLANNER === "llm" ? "llm-only" : "hybrid (deterministic planner first)"}; LLM: ${providerCfg?.model ?? "none"}`;
+const fallbackModel=providerCfg?.groq?.model??null;
+const pacingMs=Number.isFinite(Number(process.env.EVAL_PACING_MS))&&Number(process.env.EVAL_PACING_MS)>=0?Number(process.env.EVAL_PACING_MS):(llmAvailable && process.env.GENIE_PLANNER==="llm"?3200:0);
 const hashes=Object.fromEntries(["intents","restaurants","dishes"].map(k=>[k,createHash("sha256").update(dataset(k)).digest("hex")]));
 function save() {
   rows.sort((a,b)=>a.id-b.id);

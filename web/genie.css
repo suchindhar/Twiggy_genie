@@ -291,3 +291,13 @@ aside#basket-panel{scroll-margin-top:95px;max-height:calc(100dvh - 110px);overfl
   .location-pill{padding:4px 10px}
   #composer{position:static}
 }
+
+/* Voice ordering */
+.mic-button, .speaker-button {
+  border: 1px solid var(--line, #ddd); background: transparent; border-radius: 999px;
+  width: 2.5rem; height: 2.5rem; flex: 0 0 auto; font-size: 1.1rem; cursor: pointer; line-height: 1;
+}
+.mic-button:disabled, .speaker-button:disabled { opacity: .4; cursor: not-allowed; }
+.mic-button.is-listening { background: #e23744; color: #fff; border-color: #e23744; animation: mic-pulse 1.2s ease-in-out infinite; }
+@keyframes mic-pulse { 50% { box-shadow: 0 0 0 .5rem rgba(226,55,68,.18); } }
+@media (prefers-reduced-motion: reduce) { .mic-button.is-listening { animation: none; } }

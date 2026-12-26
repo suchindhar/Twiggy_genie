@@ -7,6 +7,8 @@ import { TwiggyService } from "../src/domain/service.js";
 import { openRouter, ProviderUnavailable, type Planner } from "../src/genie/planner.js";
 import * as provider from "../src/genie/config.js";
 
+// These tests cover the LLM-planner integration (mocked models); hybrid mode is covered in hybrid.test.ts.
+process.env.GENIE_PLANNER = "llm";
 const planner = vi.fn<Planner>();
 beforeEach(() => planner.mockReset());
 let server: Server, base: string;
@@ -314,15 +316,19 @@ it.skipIf(process.env.GENIE_LIVE === "1")("grounds an unseen named restaurant be
   planner.mockResolvedValueOnce({action:"menu",query:"Garden Cafe 98"});
   const result=await post("turn",{text:"Order from Garden Cafe 98, please"});
   expect(result.restaurants).toEqual([]);
-  expect(result.history.at(-1).text).toMatch(/No matching restaurants/);
+  expect(result.history.at(-1).text).toMatch(/couldn’t find/);
   expect(result.cart).toBeUndefined();
 });
 it.skipIf(process.env.GENIE_LIVE === "1")("preserves a named dish when a model drops the allergenic ingredient",async()=>{
   const post=await session();
   planner.mockResolvedValueOnce({action:"search",query:"chikki"});
   const result=await post("turn",{text:"Find peanut chikki please"});
-  expect(result.restaurants).toEqual([]);
-  expect(result.history.at(-1).text).toMatch(/No matching restaurants/);
+  // Refused with a reason; any alternatives offered are chikki-free and peanut-free.
+  expect(result.history.at(-1).text).toMatch(/can’t order .*chikki.*peanut/i);
+  for(const r of result.restaurants) for(const d of r.top_matches){
+    expect(d.name).not.toMatch(/chikki/i);
+    expect(d.allergens).not.toContain("peanut");
+  }
   expect(result.cart).toBeUndefined();
 });
 it.skipIf(process.env.GENIE_LIVE === "1")("degrades to a safe clarification when inference fails on a referent-free or generic request",async()=>{

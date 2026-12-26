@@ -10,6 +10,7 @@ import {
   judgeDish,
   normaliseAllergens,
   sanitizeDescription,
+  queryMatches,
 } from "./rules.js";
 import { Store } from "./store.js";
 import {
@@ -228,14 +229,13 @@ export class TwiggyService {
       const open = isOpenNow(r, nowDate, this.enforceHours);
       if (!open && !f.include_closed) continue;
 
-      const nameHit = q ? r.name.toLowerCase().includes(q) || r.cuisine.toLowerCase().includes(q) : true;
       const dishes = (this.store.dishesByRestaurant.get(r.id) ?? []).filter((d) => {
         if (!judgeDish(profile, d).allowed) return false; // profile diet + allergens always apply
         if (f.veg_only && d.veg_type !== "veg") return false;
         if (f.max_price !== undefined && d.price > f.max_price) return false;
         if (f.min_spice !== undefined && d.spice_level < f.min_spice) return false;
         if (f.max_spice !== undefined && d.spice_level > f.max_spice) return false;
-        if (q && !nameHit && !d.name.toLowerCase().includes(q)) return false;
+        if (q && !queryMatches(q, d.name, r.cuisine, r.name)) return false;
         if (f.max_eta_minutes !== undefined && etaMinutes(d.prep_minutes, r, profile.address) > f.max_eta_minutes) return false;
         return true;
       });

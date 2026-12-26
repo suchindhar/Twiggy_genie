@@ -594,6 +594,7 @@ async function send(path, body) {
       else if (path === "approve" && data.order) showView("detail", data);
       else if (path === "quantity") showView("genie", data);
       else if (path === "cart-menu" || body.action === "menu" && data.menu) showView("menu", data);
+      else if (path === "turn" && data.menu && /’s menu —/.test(data.history?.at(-1)?.text ?? "")) showView("menu", data);
       else if (path === "account/signup" || path === "account/login") showView("genie", data);
       else if (path.startsWith("account/")) { showView("profile", data); notify("Changes saved."); }
       else if (path === "turn" || path === "session" || path === "preferences") showView("genie", data);

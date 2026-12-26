@@ -5,7 +5,7 @@ import { DELIVERY_FEE, judgeDish } from "../src/domain/rules.js";
 import type { Diet } from "../src/domain/types.js";
 import type { Plan } from "../src/genie/planner.js";
 
-const outDirName = /^[a-z0-9][a-z0-9.-]*$/i.test(process.env.EVAL_OUT_DIR ?? "") ? process.env.EVAL_OUT_DIR! : "stage-5.2";
+const outDirName = /^[a-z0-9][a-z0-9.-]*$/i.test(process.env.EVAL_OUT_DIR ?? "") ? process.env.EVAL_OUT_DIR! : "final";
 const dir = new URL(`../evaluation/${outDirName}/`, import.meta.url);
 interface Row {
   id: number; expected: string; actual: string; status: string; taskSuccess: boolean;
