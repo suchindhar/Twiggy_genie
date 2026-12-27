@@ -55,6 +55,4 @@ server's `Permissions-Policy` allows the microphone for this origin only.
 - When nothing fits, Genie says exactly why (allergen, diet, budget, closed, not sold in your
   city) from catalogue facts, and offers only alternatives that pass every guardrail.
 
-To check live natural-language execution against OpenRouter and the local MCP server, run in PowerShell:
-
 
