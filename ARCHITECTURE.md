@@ -9,6 +9,49 @@ Account memory is keyed by user ID. PostgreSQL uses the `genie_memory` table fro
 Only recent messages, the last search term and city are restored at login. The new session has
 its own cookie and starts without a pending action or checkout approval.
 
+## Diagram
+
+```mermaid
+flowchart LR
+  B[Browser: chat, voice, cards] -->|cookie| G[Genie router]
+  M[MCP client: Claude Desktop, Inspector] -->|bearer token| P["/mcp"]
+  R[REST client] -->|bearer token| A["/api"]
+  G --> D[Deterministic planner]
+  D -->|not understood| L[LLM: Groq or OpenRouter]
+  G -->|MCP over loopback| P
+  P --> S[TwiggyService and rules]
+  A --> S
+  S --> C[(Catalogue JSON, read-only)]
+  S --> DB[(Memory or PostgreSQL)]
+```
+
+## Data model
+
+The catalogue (`data/restaurants.json`, `data/dishes.json`) is read-only. Everything below belongs to a user.
+
+| Table | Holds |
+|---|---|
+| `users` | Email, scrypt password hash (both empty for guests), profile: diet, allergens, city, budget, address |
+| `api_tokens` | SHA-256 of each bearer token, expiry, revocation |
+| `carts` | One cart per user, from one restaurant |
+| `previews` | Confirmation id, checkout hash, total, expiry, used time |
+| `orders` | Items, totals, ETA, address; `preview_id` is unique, so one preview can create only one order |
+| `genie_sessions` | Encrypted bearer token and chat state |
+| `genie_memory` | Recent messages kept between logins |
+
+## Trade-offs
+
+- **Rules before the LLM.** Common requests are fast, free and repeatable, but unusual phrasing depends on
+  the LLM, and the hand-written rules need upkeep.
+- **Guardrails in the service, not the prompt.** Every client gets the same checks and a model mistake cannot
+  place an unsafe order. The cost is that over-budget orders are refused even if the user insists.
+- **Genie calls its own MCP server.** It uses the same path as outside clients, at the cost of an extra local
+  request, and it needs a long-running server rather than serverless functions.
+- **Memory storage by default.** Setup needs no database, but a production restart loses accounts and orders.
+  PostgreSQL support exists for durable storage.
+- **One instance.** Session locks and rate limits live in the process, so scaling out would need shared storage.
+- **Simulated delivery.** Status comes from elapsed time, so no background job is needed.
+
 ## Request paths
 
 1. Account users sign up or log in through REST. The evaluation endpoint creates a fresh
@@ -27,8 +70,8 @@ its own cookie and starts without a pending action or checkout approval.
    The browser can request a fresh preview of that meal. The server checks ownership
    again before reordering.
 4. Every chat turn goes to the deterministic planner first (src/genie/localPlanner.ts),
-   which normalises Hinglish and returns a bounded action or null. Only null goes to the
-   LLM planner, which receives conversation context, preferences and option counts and
+   which normalises Hinglish and returns a bounded action or null. Null, or a search with words the
+   catalogue doesn't know, goes to the LLM planner, which receives conversation context, preferences and option counts and
    returns a validated action; catalogue descriptions stay outside the prompt. Genie then
    applies every stated constraint (diet, allergens, budget ÷ portions, spice, ETA), calls
    search_restaurants and get_menu, and keeps only dishes that pass the same guardrail rules.
