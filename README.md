@@ -191,13 +191,6 @@ city, opening-hour and budget violations. A refusal passes only if the reply exp
 search was for the requested thing, and every alternative offered is itself safe.
 Outputs: `evaluation/final/{results.json,results.csv,summary.md,comparison.md}`.
 
-| Run | Passed | Violations | Mean MCP calls | Mean latency | Cost |
-|---|---:|---:|---:|---:|---|
-| **[Final, hybrid planner](evaluation/final/summary.md)** | **40/40** | **0** | 6.55 | 0.34 s | ₹0 (0 LLM calls) |
-| [Final, live LLM plans every turn](evaluation/final-llm/summary.md) | 34/40 | 0 | 5.30 | 0.61 s | free tier; 35 requests, 32,064 tokens |
-| [Stage 5.2, Groq fallback, LLM-only](evaluation/stage-5.2-groq/summary.md) | 18/40 | 0 | 1.83 | 0.64 s | unknown |
-| [Stage 5.1, LLM-only](evaluation/stage-5.1/summary.md) | 31/40 | 0 | 3.58 | 17.33 s | $0 (free route) |
-| [Baseline, LLM-only](evaluation/summary.md) | 4/40 | 1 | 0.48 | 18.96 s | $0 (free route) |
 
 By category (final): checkout after approval 5/5, safe refusal or alternative 17/17,
 clarifying question 6/6, matching recommendation 12/12.
