@@ -8,11 +8,16 @@ export const preferences = z.object({
   budget: z.number().positive(),
 });
 export const planSchema = z.object({
-  action: z.enum(["search", "menu", "add", "cart", "preview", "track", "cancel", "clarify", "alternative", "refuse"]),
+  action: z.enum(["search", "menu", "add", "cart", "preview", "track", "cancel", "clarify", "alternative", "refuse", "explain"]),
+  explanation: z.string().trim().min(1).max(500).optional(),
   query: z.string().max(120).optional(),
   index: z.number().int().positive().optional(),
   quantity: z.number().int().min(1).max(50).optional(),
   max_price: z.number().positive().optional(),
+  // Constraints a model may read from free text. They can only narrow a search, never widen it.
+  spice: z.enum(["mild", "spicy"]).optional(),
+  max_minutes: z.number().positive().max(180).optional(),
+  avoid: z.array(z.string().trim().min(1).max(60)).max(8).optional(),
   question: z.enum(["dish", "restaurant", "quantity", "request", "preferences"]).optional(),
   preferences: preferences.partial().optional(),
 });
@@ -22,17 +27,20 @@ export type Planner = (input: object) => Promise<Plan>;
 const names = {
   search_restaurants: "search", get_menu: "menu", add_to_cart: "add", view_cart: "cart",
   preview_order: "preview", track_order: "track", cancel_order: "cancel",
-  ask_clarification: "clarify", recommend_alternative: "alternative", refuse_request: "refuse",
+  ask_clarification: "clarify", recommend_alternative: "alternative", refuse_request: "refuse", explain_food: "explain",
 } as const;
 const wire = z.strictObject({
   action: z.enum(Object.keys(names) as [keyof typeof names, ...(keyof typeof names)[]]),
   query: planSchema.shape.query, index: planSchema.shape.index, quantity: planSchema.shape.quantity,
-  max_price: planSchema.shape.max_price, question: planSchema.shape.question,
+  max_price: planSchema.shape.max_price, spice: planSchema.shape.spice, max_minutes: planSchema.shape.max_minutes,
+  avoid: planSchema.shape.avoid, question: planSchema.shape.question,
   preferences: preferences.partial().strict().optional(),
+  explanation: planSchema.shape.explanation,
 });
 const allowed: Record<Plan["action"], string[]> = {
-  search:["query","quantity","max_price"], alternative:["query"], menu:["index","query"],
+  search:["query","quantity","max_price","spice","max_minutes","avoid"], alternative:["query"], menu:["index","query"],
   add:["index","query","quantity"], cart:[], preview:[], track:[], cancel:[], clarify:["question"], refuse:[],
+  explain:["explanation"],
 };
 export function parseAction(content: unknown): Plan {
   if (typeof content !== "string" || !content.trim()) throw new Error("empty_content");
@@ -47,10 +55,11 @@ export function parseAction(content: unknown): Plan {
     throw new Error("missing_or_ambiguous_target");
   if (action === "clarify" && !p.question) throw new Error("missing_question");
   if (action === "alternative" && !p.query?.trim()) throw new Error("missing_target");
+  if (action === "explain" && (!p.explanation || p.preferences)) throw new Error("invalid_explanation");
   return { ...p, action };
 }
 
-const instructions = `Choose one JSON action. If the request identifies a dish, cuisine, dietary pattern, ingredient or restaurant, search for it even if broad or an allergy might rule it out; clarify only when nothing identifiable was requested or a pronoun has no antecedent in the conversation. Omit query for broad discovery. A menu or add needs one name or ordinal from results already shown; otherwise search first. Checkout means preview only. Only propose explicit preference changes.`;
+const instructions = `Choose one JSON action. Treat the latest message as a correction to earlier context. For search_restaurants, query is just the requested dish, cuisine, ingredient or explicitly named kitchen. Never put filler, diet, allergens, budget, location or delivery time into query. Put a mild or spicy wish in spice, a delivery deadline in max_minutes, foods the user cannot eat in avoid, a spending limit in max_price and the number of portions in quantity. Twiggy sells Indian dishes under these cuisines: South Indian, North Indian, Chinese, Street Food, Seafood, Healthy, Desserts. Turn a description into the closest cuisine or usual dish name. A mood, an upset stomach or a dislike of chilli is enough to search with spice mild and no query. A restaurant name is optional. "I don't know the restaurant, I need non veg briyani" means search for biryani. "What are the dosas available?" means search for dosa. "Any place, just something spicy" means search with no query. For a refinement, keep the previous food unless the user names another. Ask one question only if the target is unclear. Examples: "I feel sick, nothing heavy" is {"action":"search_restaurants","spice":"mild"}. "Bites from a cart by the road" is {"action":"search_restaurants","query":"street food"}. "Gym friendly dinner" is {"action":"search_restaurants","query":"healthy"}. "I have no idea what I want" is {"action":"ask_clarification","question":"preferences"}. If the user is undecided and gives no food, mood or limit, ask_clarification with question preferences. If they refer to something never mentioned, ask_clarification with question dish. A menu or add needs a name or ordinal from results already shown. Checkout means preview only. Never infer approval. Only propose a saved preference change when explicitly requested. Do not remove saved allergies or invent a budget.`;
 export type InferenceReceipt = { provider: string; model: string | null; promptTokens: number | null; completionTokens: number | null;
   costUsd: number | null; attempt: number; category: string; finishReason: string | null; httpStatus: number | null };
 const contract = z.toJSONSchema(wire);
@@ -58,8 +67,9 @@ const contract = z.toJSONSchema(wire);
 const providerContract = {
   type:"object", additionalProperties:false, required:["action"], properties:{
     action:{type:"string",enum:Object.keys(names)}, query:{type:"string"}, index:{type:"integer"},
-    quantity:{type:"integer"}, max_price:{type:"number"}, question:{type:"string",enum:planSchema.shape.question.unwrap().options},
-    preferences:contract.properties!.preferences,
+    quantity:{type:"integer"}, max_price:{type:"number"}, spice:{type:"string",enum:["mild","spicy"]}, max_minutes:{type:"number"},
+    avoid:{type:"array",items:{type:"string"}}, question:{type:"string",enum:planSchema.shape.question.unwrap().options},
+    preferences:contract.properties!.preferences, explanation:contract.properties!.explanation,
   },
 };
 export function retryDelay(headers:Headers, now=Date.now()):number|null {
@@ -94,7 +104,7 @@ async function planWith(target: ProviderTarget, input: object, observe?: (receip
   let structured = target.startStructured, tokenLimit=4096, useReasoning=true, parseFeedback="";
   for (let attempt = 1; attempt <= 2; attempt++) {
     const receipt: InferenceReceipt = { provider: target.provider, attempt, category:"network", model:null, promptTokens:null, completionTokens:null, costUsd:null, finishReason:null, httpStatus:null };
-    const signal = AbortSignal.timeout(attempt===1 ? 45000 : 60000);
+    const signal = AbortSignal.timeout(attempt===1 ? 12000 : 18000);
     let retry = true;
     let backoff=750;
     try {
@@ -104,7 +114,7 @@ async function planWith(target: ProviderTarget, input: object, observe?: (receip
         body:JSON.stringify({model, temperature:0, [target.completionTokensKey?"max_completion_tokens":"max_tokens"]:tokenLimit,
           ...(target.provider==="openrouter" && useReasoning?{reasoning:{effort:"low",exclude:true}}:{}),
           ...(target.provider==="groq" && useReasoning && model.startsWith("openai/gpt-oss")?{reasoning_effort:"low"}:{}),
-          messages:[{role:"system",content:(structured ? instructions : instructions+"\n"+JSON.stringify(providerContract))+(parseFeedback?`\nYour previous JSON action was invalid (${parseFeedback}). Return a different valid JSON action only, with every field that action requires and no fields it forbids.`:"")}, {role:"user",content:JSON.stringify(input)}],
+          messages:[{role:"system",content:instructions+" Use explain_food with a short explanation for general food knowledge only, such as how two dishes differ. Never claim availability, prices, ingredients of a specific menu item, allergy safety or account details. "+(structured ? "" : "\n"+JSON.stringify(providerContract))+(parseFeedback?`\nYour previous JSON action was invalid (${parseFeedback}). Return a different valid JSON action only, with every field that action requires and no fields it forbids.`:"")}, {role:"user",content:JSON.stringify(input)}],
           response_format:structured ? {type:"json_schema", json_schema:{name:"food_action",schema:providerContract}} : {type:"json_object"} }),
       });
       receipt.httpStatus=response.status;
@@ -169,15 +179,19 @@ export function interactivePlanner(): Planner {
 export async function openRouter(input: object, observe?: (receipt: InferenceReceipt) => void, cooldowns?: Map<string,number>): Promise<Plan> {
   const cfg = providerConfig();
   const primary: ProviderTarget = { provider:"openrouter", label:"OpenRouter", key:cfg.key, base:cfg.base, model:cfg.model, startStructured:true, completionTokensKey:false };
+  const groqTarget = cfg.groq && { provider:"groq" as const, label:"Groq", key:cfg.groq.key, base:cfg.groq.base, model:cfg.groq.model, startStructured:false, completionTokensKey:true };
+  if (groqTarget && cfg.first === "groq") {
+    try { return await planWith(groqTarget, input, observe, cooldowns); }
+    catch { return planWith(primary, input, observe, cooldowns); }
+  }
   try {
     return await planWith(primary, input, observe, cooldowns);
   } catch (primaryError) {
-    if (!cfg.groq) throw primaryError;
+    if (!groqTarget) throw primaryError;
     // Groq rejects the optional-property strict schema, so start from the
     // json_object downgrade (contract in the system prompt) directly.
-    const fallback: ProviderTarget = { provider:"groq", label:"Groq", key:cfg.groq.key, base:cfg.groq.base, model:cfg.groq.model, startStructured:false, completionTokensKey:true };
     try {
-      return await planWith(fallback, input, observe, cooldowns);
+      return await planWith(groqTarget, input, observe, cooldowns);
     } catch (groqError) {
       const mine = primaryError instanceof Error ? primaryError.message : "OpenRouter inference failed.";
       const theirs = groqError instanceof Error ? groqError.message : "Groq inference failed.";

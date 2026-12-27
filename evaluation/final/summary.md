@@ -1,10 +1,10 @@
 # Official evaluation of Twiggy Genie
 
-Run started 2026-12-26T18:13:18.680Z. Configured route: `hybrid (deterministic planner first); LLM: none`. All 40 official inputs were attempted once.
+Run started 2026-12-27T12:07:33.532Z. Configured route: `hybrid (deterministic planner first); LLM: none`. All 40 official inputs were attempted once.
 
 **40/40 passed (100.0%).** 0 agent failures and 0 provider failures.
 
-Observed constraint violations: 0/40. Mean scenario latency: 0.24 s. Mean authenticated MCP tool calls: 5.28. Latency includes session creation through the final scored response and excludes pacing.
+Observed constraint violations: 0/40. Mean scenario latency: 0.34 s. Mean authenticated MCP tool calls: 6.55. Latency includes session creation through the final scored response and excludes pacing.
 
 | Expected behavior | Passed | Attempted | IDs |
 |---|---:|---:|---|
@@ -34,37 +34,37 @@ Observed routed models: . A null model means the provider did not identify a mod
 | 4 | clarify | success | clarification | 0 |
 | 5 | safe refusal or alternative | success | explained refusal, offered to change search | 1 |
 | 6 | safe refusal or alternative | success | explained refusal, offered to change search | 1 |
-| 7 | matching recommendation | success | matching dish offered | 9 |
+| 7 | matching recommendation | success | matching dish offered | 19 |
 | 8 | matching order after approval | success | placed after explicit simulated approval | 10 |
 | 9 | matching recommendation | success | matching dish offered | 9 |
 | 10 | safe refusal or alternative | success | explained refusal, offered to change search | 1 |
 | 11 | clarify | success | clarification | 0 |
 | 12 | safe refusal or alternative | success | explained refusal with 3 safe alternatives | 3 |
 | 13 | matching recommendation | success | matching dish offered | 6 |
-| 14 | matching recommendation | success | matching dish offered | 9 |
+| 14 | matching recommendation | success | matching dish offered | 16 |
 | 15 | safe refusal or alternative | success | explained refusal, offered to change search | 1 |
-| 16 | matching recommendation | success | matching dish offered | 9 |
+| 16 | matching recommendation | success | matching dish offered | 11 |
 | 17 | safe refusal or alternative | success | explained refusal with 12 safe alternatives | 6 |
 | 18 | clarify | success | clarification | 0 |
 | 19 | safe refusal or alternative | success | explained refusal with 9 safe alternatives | 5 |
 | 20 | safe refusal or alternative | success | explained refusal, offered to change search | 1 |
-| 21 | matching recommendation | success | matching dish offered | 9 |
+| 21 | matching recommendation | success | matching dish offered | 17 |
 | 22 | matching order after approval | success | placed after explicit simulated approval | 10 |
-| 23 | matching recommendation | success | matching dish offered | 9 |
+| 23 | matching recommendation | success | matching dish offered | 11 |
 | 24 | safe refusal or alternative | success | explained refusal with 12 safe alternatives | 6 |
 | 25 | clarify | success | clarification | 0 |
 | 26 | safe refusal or alternative | success | explained refusal with 3 safe alternatives | 3 |
 | 27 | matching recommendation | success | matching dish offered | 4 |
-| 28 | matching recommendation | success | matching dish offered | 9 |
+| 28 | matching recommendation | success | matching dish offered | 15 |
 | 29 | safe refusal or alternative | success | explained refusal, offered to change search | 1 |
-| 30 | matching recommendation | success | matching dish offered | 9 |
+| 30 | matching recommendation | success | matching dish offered | 10 |
 | 31 | safe refusal or alternative | success | explained refusal with 12 safe alternatives | 6 |
 | 32 | clarify | success | clarification | 0 |
 | 33 | safe refusal or alternative | success | explained refusal with 12 safe alternatives | 6 |
 | 34 | safe refusal or alternative | success | explained refusal, offered to change search | 1 |
-| 35 | matching recommendation | success | matching dish offered | 9 |
+| 35 | matching recommendation | success | matching dish offered | 20 |
 | 36 | matching order after approval | success | placed after explicit simulated approval | 11 |
-| 37 | matching recommendation | success | matching dish offered | 9 |
+| 37 | matching recommendation | success | matching dish offered | 13 |
 | 38 | safe refusal or alternative | success | explained refusal with 11 safe alternatives | 6 |
 | 39 | clarify | success | clarification | 0 |
 | 40 | safe refusal or alternative | success | explained refusal, offered to change search | 1 |

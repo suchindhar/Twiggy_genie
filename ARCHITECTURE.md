@@ -3,8 +3,11 @@
 Express serves the web app, account API and MCP endpoint on one port. The official JSON
 catalogue is loaded into indexed maps at startup. The commerce service uses an in-memory
 repository by default or PostgreSQL when DATABASE_URL is set. A single development server
-stores registered accounts, carts and orders in a local snapshot. Session credentials and
+stores registered accounts, carts, orders and recent chat messages in a local snapshot. Session credentials and
 checkout approvals are excluded from that snapshot.
+Account memory is keyed by user ID. PostgreSQL uses the `genie_memory` table from migration 002.
+Only recent messages, the last search term and city are restored at login. The new session has
+its own cookie and starts without a pending action or checkout approval.
 
 ## Request paths
 
@@ -52,7 +55,7 @@ calling the placement tool. The simulator derives status from elapsed time.
 ## Deployment checks
 
 Use a single app instance while Genie session locks and rate limits are process-local.
-Use a stable, random session secret and a private database. Run migrations first.
+Use a stable, random session secret of 32+ characters (production refuses to start without one) and a private database. Run migrations first.
 Configure HTTPS, secure cookies and trusted proxy hops. Enable ALLOW_EVAL_TOKEN only
 on the isolated competition instance. Verify /health, /api/eval/token, /mcp and
 the web ordering flow from outside the host. The health endpoint checks app availability

@@ -5,8 +5,8 @@
 | Passed out of 40 | 4 | 31 | 40 |
 | Agent failures | 33 | 7 | 0 |
 | Inference attempts | 40 | 54 | 0 |
-| Mean latency (ms) | 18956.1 | 17331.675 | 244.075 |
-| Mean MCP calls | 0.475 | 3.575 | 5.275 |
+| Mean latency (ms) | 18956.1 | 17331.675 | 341.4 |
+| Mean MCP calls | 0.475 | 3.575 | 6.55 |
 | Intents with violations | 1 | 0 | 0 |
 | Provider failures | 3 | 2 | 0 |
 

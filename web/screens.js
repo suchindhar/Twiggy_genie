@@ -1,13 +1,13 @@
 const root = document.getElementById("screen");
 const date = value => new Date(value).toLocaleString("en-IN", { dateStyle: "medium", timeStyle: "short", timeZone: "Asia/Kolkata" });
 const time = value => new Date(value).toLocaleTimeString("en-IN", { hour:"numeric", minute:"2-digit", timeZone:"Asia/Kolkata" });
-const status = value => value === "DELIVERED" ? "Completed" : value[0] + value.slice(1).toLowerCase().replaceAll("_"," ");
+const status = value => value[0] + value.slice(1).toLowerCase().replaceAll("_"," ");
 const active = order => !["DELIVERED","CANCELLED"].includes(order.status);
 const cities = ["Bengaluru","Mumbai","Delhi","Pune","Hyderabad","Chennai"];
 const allergens = value => value.split(",").map(x => x.trim()).filter(Boolean);
 
 export function renderScreen(view, state, ui) {
-  const { node, button, money, diet, totals, send, showView, notify, dishPhoto } = ui;
+  const { node, button, money, diet, totals, send, showView, notify, dishPhoto, signInForOrders } = ui;
   root.replaceChildren();
   const box = parent => node(parent, "section", undefined, "sheet");
   const title = (parent, text) => node(parent, "h2", text, "sheet-title");
@@ -189,13 +189,19 @@ export function renderScreen(view, state, ui) {
     const list = node(root, "div", undefined, "stack order-list");
     node(list, "p", "Loading orders…");
     fetch("/api/genie/orders").then(async response => {
-      if (!response.ok) throw Error("Unable to load your orders. Please sign in again.");
+      if (!list.isConnected) return;
+      if (response.status===401) return signInForOrders();
+      if (!response.ok) throw Error("Couldn’t load your orders.");
       const {orders} = await response.json();
-      const groups = { All:orders, Active:orders.filter(active), Completed:orders.filter(o=>o.status==="DELIVERED"), Cancelled:orders.filter(o=>o.status==="CANCELLED") };
+      if (!list.isConnected) return;
+      const groups = { All:orders, Active:orders.filter(active), Delivered:orders.filter(o=>o.status==="DELIVERED"), Cancelled:orders.filter(o=>o.status==="CANCELLED") };
       function display(key) {
         list.replaceChildren();
         for (const tab of tabs.children) tab.setAttribute("aria-pressed", String(tab.dataset.group === key));
-        if (!groups[key].length) node(list, "p", "No orders in this category.", "empty-state");
+        if (!groups[key].length) {
+          node(list,"p",key==="All" ? "No orders yet. Your placed orders will appear here." : "No orders in this category.", "empty-state");
+          if (key==="All") action(list,"Find food",()=>showView("genie"),"solid");
+        }
         for (const order of groups[key]) {
           const card = box(list);
           card.classList.add("order-card");
@@ -218,7 +224,12 @@ export function renderScreen(view, state, ui) {
         tab.dataset.group = key;
       }
       display("All");
-    }).catch(err => { list.textContent = err.message; });
+    }).catch(() => {
+      if (!list.isConnected) return;
+      list.replaceChildren();
+      node(list,"p","Couldn’t load your orders. Check your connection and try again.");
+      action(list,"Retry",()=>showView("orders"),"solid");
+    });
     return;
   }
   const review = view === "review";
@@ -250,7 +261,17 @@ export function renderScreen(view, state, ui) {
         const stage = node(timeline, "li", undefined, step.status === order.status ? "now" : step.reached ? "done" : "");
         node(stage, "span", step.reached ? "✓" : "·");
         node(stage, "strong", status(step.status));
-        node(stage, "small", step.reached ? time(step.at) : "Pending");
+        if (step.status===order.status) stage.setAttribute("aria-current","step");
+        node(stage, "small", step.reached ? time(step.at) : "Expected "+time(step.at));
+      }
+      const progress = node(info,"div",undefined,"delivery-progress");
+      const message = node(progress,"p",active(order) ? "Checking live status…" : "Delivered · Simulation complete.");
+      message.id="simulation-status";
+      if (active(order)) {
+        const bar = node(progress,"progress");
+        bar.id="simulation-progress";
+        bar.max=100;
+        bar.setAttribute("aria-label","Simulated delivery progress");
       }
     }
   }

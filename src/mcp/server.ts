@@ -147,11 +147,20 @@ export function buildMcpServer(svc: TwiggyService, userId: string): McpServer {
     {
       title: "Add to cart",
       description:
-        "Add a dish. Rejected with ALLERGEN_CONFLICT, DIET_VIOLATION, RESTAURANT_CLOSED or OUT_OF_DELIVERY_AREA when it doesn't fit the user. A cart holds one restaurant at a time.",
-      inputSchema: { dish_id: z.string().describe("e.g. D0001"), quantity: z.number().int().min(1).max(50).default(1) },
+        "Add one dish by dish_id, or add a complete meal using items. A meal is validated together against the current budget, diet, allergies and restaurant before any items are saved.",
+      inputSchema: {
+        dish_id: z.string().optional().describe("e.g. D0001"),
+        quantity: z.number().int().min(1).max(50).optional(),
+        items: z.array(z.strictObject({dish_id:z.string(),quantity:z.number().int().min(1).max(50)})).min(2).max(20).optional(),
+        max_total: z.number().positive().optional(),
+      },
       outputSchema: cart.shape,
     },
-    async ({ dish_id, quantity }) => run(() => svc.addToCart(userId, dish_id, quantity)),
+    async ({ dish_id, quantity, items, max_total }) => run(() => {
+      if (items && (dish_id!==undefined || quantity!==undefined) || !items && !dish_id)
+        throw new TwiggyError("BAD_REQUEST", "Supply either a single dish or a list of items.");
+      return svc.addItems(userId,items ?? [{dish_id:dish_id!, quantity:quantity??1}],max_total);
+    }),
   );
 
   server.registerTool(

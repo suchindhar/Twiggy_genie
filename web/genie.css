@@ -182,6 +182,10 @@ input:focus,select:focus{border-color:var(--forest);outline:none;box-shadow:0 0 
 .dish-thumb>img{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;z-index:1}
 .dish-thumb .initial{font:700 40px var(--serif);color:rgba(255,255,255,.92);text-shadow:0 2px 10px rgba(0,0,0,.25);position:relative;z-index:0}
 .dish-body{display:flex;flex-direction:column;gap:5px;min-width:0}
+.dish-row.meal-choice{grid-template-columns:minmax(0,1fr) auto;margin-top:12px}
+.meal-choice p{margin:0}
+.bubble.assistant span{white-space:pre-line}
+@media(max-width:640px){.dish-row.meal-choice{grid-template-columns:1fr}}
 .dish-name{font:600 18px var(--serif);line-height:1.25}
 .badge-row{display:flex;gap:6px;flex-wrap:wrap;align-items:center}
 .dish-badge.jain{color:var(--forest);border-color:var(--forest);background:#EAF3EC}
@@ -219,6 +223,23 @@ body[data-view="menu"] .category-bar,body:not([data-view="genie"]) #history{disp
 body[data-view="genie"]:has(#setup:not([hidden])) #options{display:none}
 #options{scroll-margin-top:110px}
 #options:empty{display:none}
+.genie-welcome{display:grid;gap:14px;margin:0 0 20px}
+.genie-activity{margin-top:10px;font-size:13px;color:var(--muted)}
+.genie-activity summary{cursor:pointer}
+.genie-activity ul{margin:8px 0 0;padding-left:20px}
+.genie-live{display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:10px;margin-bottom:16px}
+.genie-live button{padding:8px 14px;border-radius:var(--r-pill)}
+.genie-welcome:last-child{margin-bottom:0}
+.genie-welcome strong{font-size:17px;font-weight:500;overflow-wrap:anywhere}
+.genie-welcome p{margin:0;color:var(--muted)}
+.welcome-actions{display:flex;flex-wrap:wrap;align-items:center;gap:10px}
+.welcome-actions button{border-radius:var(--r-pill);min-height:42px;padding:9px 18px}
+.welcome-actions .wide-btn{align-self:center}
+@media(max-width:520px){
+  .welcome-actions{gap:8px}
+  .welcome-actions button{font-size:13px;padding:8px 14px}
+  .welcome-actions .wide-btn{flex-basis:100%}
+}
 #history{gap:16px}
 .bubble.assistant{max-width:100%;padding:16px 24px;background:var(--low);border-color:var(--line)}
 .bubble.assistant small{font-size:14px;letter-spacing:0;text-transform:none;color:var(--ink)}
@@ -232,8 +253,22 @@ body[data-view="genie"]:has(#setup:not([hidden])) #options{display:none}
 .suggestion .card-visual{aspect-ratio:4/3}
 .suggestion .card-body{padding:14px 16px 16px;gap:4px}
 .suggestion .card-title{font-size:19px}
-.suggestion .restaurant-link{padding:0;margin:0;color:var(--orange-dark);background:none;font-size:12px;text-align:left}
-.suggestion .restaurant-link:hover{background:none;text-decoration:underline}
+.recommendations .restaurant-link{align-self:flex-start;border:0;padding:0;margin:0;color:var(--orange-dark);background:none;font-size:13px;text-align:left}
+.recommendations .restaurant-link:hover{background:none;text-decoration:underline}
+.recommendations .dish-row{grid-template-columns:minmax(0,1fr) auto}
+.recommendations .dish-body{min-width:0}
+.recommendations .menu-list{max-height:min(62vh,620px);overflow-y:auto;scrollbar-width:thin;padding:2px 5px 2px 2px;gap:9px}
+.recommendations .dish-row{padding:14px 16px;gap:12px}
+.recommendations .dish-row .card-sub{margin:0;line-height:1.4;font-size:13px}
+.recommendations .dish-row .dish-body{gap:4px}
+.recommendations .dish-row .dish-name{font-size:18px;overflow-wrap:anywhere}
+.recommendations .dish-row .dish-foot{gap:6px}
+.recommendations .dish-row .add-btn{font-size:13px;padding:8px 14px}
+@media(max-width:540px){
+  .recommendations .dish-row{grid-template-columns:minmax(0,1fr);gap:10px}
+  .recommendations .restaurant-list .add-btn{justify-self:start}
+  .recommendations .dish-row .dish-foot{flex-direction:row;justify-content:space-between;align-items:center}
+}
 .suggestion .desc{margin:5px 0}
 .suggestion .badge-row{gap:5px}
 .suggestion .badge-row span{font-size:11px;padding:3px 9px}
@@ -293,11 +328,31 @@ aside#basket-panel{scroll-margin-top:95px;max-height:calc(100dvh - 110px);overfl
 }
 
 /* Voice ordering */
-.mic-button, .speaker-button {
-  border: 1px solid var(--line, #ddd); background: transparent; border-radius: 999px;
-  width: 2.5rem; height: 2.5rem; flex: 0 0 auto; font-size: 1.1rem; cursor: pointer; line-height: 1;
+.inputrow{gap:6px;padding:6px 7px 6px 18px}
+.inputrow button{height:42px;display:grid;place-items:center;padding:0 22px}
+.inputrow .mic-button,.inputrow .speaker-button{
+  position:relative;width:42px;padding:0;color:var(--forest);background:var(--low);
+  border-radius:50%;flex:none;line-height:1;
+}
+.inputrow .mic-button:hover,.inputrow .speaker-button:hover{background:#e2eee6}
+.inputrow .speaker-button[aria-pressed="true"]{color:white;background:var(--forest)}
+.mic-button span{width:8px;height:14px;border:2px solid currentColor;border-radius:6px;transform:translateY(-3px)}
+.mic-button span::before,.mic-button span::after,.speaker-button span::before,.speaker-button span::after{
+  content:"";position:absolute;display:block;
+}
+.mic-button span::before{width:14px;height:9px;left:-7px;top:6px;border:2px solid currentColor;border-top:0;border-radius:0 0 10px 10px}
+.mic-button span::after{height:4px;width:2px;top:16px;left:1px;background:currentColor}
+.speaker-button span{position:relative;width:20px;height:18px}
+.speaker-button span::before{inset:0 8px 0 0;background:currentColor;clip-path:polygon(0 31%,38% 31%,100% 0,100% 100%,38% 69%,0 69%)}
+.speaker-button span::after{width:9px;height:2px;right:-1px;top:8px;background:currentColor;transform:rotate(45deg)}
+.speaker-button[aria-pressed="true"] span::after{width:8px;height:14px;top:0;right:0;border:2px solid currentColor;border-left:0;border-radius:0 12px 12px 0;background:none;transform:none}
+@media(max-width:640px){
+  .inputrow{padding-left:12px;gap:4px}
+  .inputrow button{padding:0 14px}
+  .inputrow input{font-size:16px}
+  body[data-view="genie"] #composer{position:sticky;bottom:0;padding:6px 0 max(8px,env(safe-area-inset-bottom))}
 }
 .mic-button:disabled, .speaker-button:disabled { opacity: .4; cursor: not-allowed; }
-.mic-button.is-listening { background: #e23744; color: #fff; border-color: #e23744; animation: mic-pulse 1.2s ease-in-out infinite; }
+.inputrow .mic-button.is-listening,.inputrow .mic-button.is-listening:hover { background: var(--orange-dark); color: #fff; animation: mic-pulse 1.2s ease-in-out infinite; }
 @keyframes mic-pulse { 50% { box-shadow: 0 0 0 .5rem rgba(226,55,68,.18); } }
 @media (prefers-reduced-motion: reduce) { .mic-button.is-listening { animation: none; } }

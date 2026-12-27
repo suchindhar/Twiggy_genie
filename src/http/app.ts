@@ -16,6 +16,19 @@ const profileInput = z.object({
   budget: z.number().positive().optional(),
   address: z.object({ line: z.string().optional(), lat: z.number().optional(), lng: z.number().optional() }).optional(),
 });
+// .partial() keeps defaults, so an omitted allergen list would become [] and erase the saved one.
+const profilePatch = profileInput.extend({ allergens: z.array(z.string()) }).partial();
+const searchQuery = z.object({
+  query: z.string().optional(),
+  cuisine: z.string().optional(),
+  veg_only: z.enum(["true", "false"]).optional().transform((v) => v === "true"),
+  max_price: z.coerce.number().positive().optional(),
+  min_rating: z.coerce.number().min(0).max(5).optional(),
+  max_eta_minutes: z.coerce.number().positive().optional(),
+});
+const quantity = z.number().int().max(50);
+const cartItem = z.strictObject({ dish_id: z.string(), quantity: quantity.min(1).default(1) });
+const placeInput = z.strictObject({ confirmation_id: z.string().optional(), high_value_ack: z.boolean().default(false) });
 
 const STATUS: Partial<Record<TwiggyError["code"], number>> = {
   UNAUTHORIZED: 401,
@@ -105,27 +118,29 @@ export function createApp(svc: TwiggyService, planner?: Planner) {
     return { ok: true };
   }));
   app.get("/api/me", auth, h((req) => req.user!.profile));
-  app.patch("/api/me", auth, h(async (req) => svc.updateProfile(req.userId!, profileInput.partial().parse(req.body))));
+  app.patch("/api/me", auth, h(async (req) => svc.updateProfile(req.userId!, profilePatch.parse(req.body))));
 
-  // ---- Commerce REST (used by the Genie UI's cart panel) ----
+  // ---- Commerce REST: same service, so the same guardrails and confirmation flow as MCP ----
   app.get(
     "/api/restaurants",
     auth,
-    h(async (req) => {
-      const q = req.query;
-      const num = (v: unknown) => (v === undefined ? undefined : Number(v));
-      return svc.searchRestaurants(req.userId!, {
-        query: q.query as string | undefined,
-        cuisine: q.cuisine as string | undefined,
-        veg_only: q.veg_only === "true",
-        max_price: num(q.max_price),
-        min_rating: num(q.min_rating),
-        max_eta_minutes: num(q.max_eta_minutes),
-      });
-    }),
+    h((req) => svc.searchRestaurants(req.userId!, searchQuery.parse(req.query))),
   );
   app.get("/api/restaurants/:id/menu", auth, h((req) => svc.getMenu(req.userId!, String(req.params.id))));
   app.get("/api/cart", auth, h((req) => svc.viewCart(req.userId!)));
+  app.post("/api/cart/items", auth, h((req) => {
+    const item = cartItem.parse(req.body);
+    return svc.addToCart(req.userId!, item.dish_id, item.quantity);
+  }));
+  app.patch("/api/cart/items/:dishId", auth, h((req) =>
+    svc.updateCartItem(req.userId!, String(req.params.dishId), z.strictObject({ quantity: quantity.min(0) }).parse(req.body).quantity)));
+  app.delete("/api/cart", auth, h((req) => svc.clearCart(req.userId!)));
+  app.post("/api/orders/preview", auth, h((req) => svc.previewOrder(req.userId!)));
+  app.post("/api/orders", auth, h((req) => {
+    const p = placeInput.parse(req.body ?? {});
+    return svc.placeOrder(req.userId!, p.confirmation_id, p.high_value_ack);
+  }));
+  app.post("/api/orders/:id/cancel", auth, h((req) => svc.cancelOrder(req.userId!, String(req.params.id))));
   app.get("/api/orders", auth, h((req) => svc.listOrders(req.userId!)));
   app.get("/api/orders/:id", auth, h((req) => svc.trackOrder(req.userId!, String(req.params.id))));
 
@@ -153,6 +168,10 @@ export function createApp(svc: TwiggyService, planner?: Planner) {
       return res.status(STATUS[err.code] ?? 422).json({ error: { code: err.code, message: err.message, ...err.details } });
     }
     if (err instanceof z.ZodError) return res.status(400).json({ error: { code: "BAD_REQUEST", issues: err.issues } });
+    // Body-parser and routing errors (malformed JSON, oversized body, bad URL encoding) are the caller's.
+    const status = (err as { status?: unknown } | null)?.status;
+    if (typeof status === "number" && status >= 400 && status < 500)
+      return res.status(status).json({ error: { code: "BAD_REQUEST", message: status === 413 ? "Request body is too large." : "Malformed request." } });
     console.error(err);
     return res.status(500).json({ error: { code: "INTERNAL", message: "Something went wrong." } });
   });

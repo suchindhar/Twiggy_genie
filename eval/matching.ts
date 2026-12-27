@@ -113,11 +113,14 @@ for (const dish of dishes) {
 const NOT_SOLD = ["pizza", "burger", "sushi", "pasta", "momos", "fish curry", "mutton curry", "egg curry", "chicken 65",
   "tandoori chicken", "butter naan", "masala chai", "ice cream", "veg pulao", "rajma chawal", "paneer pizza", "chicken noodles",
   "mutton roll", "paneer dosa", "chicken manchurian", "prawn biryani", "fish biryani", "egg roll"];
-const negatives: { query: string; city: string; shown: string[] }[] = [];
+const negatives: { query: string; city: string; shown: string[]; reply: string; ok: boolean }[] = [];
 for (const city of [...store.cityCentre.keys()]) for (const query of NOT_SOLD) {
   const s = await ask(city, query);
   const shown: string[] = (s.restaurants ?? []).flatMap((r: { top_matches: { name: string }[] }) => r.top_matches.map(d => base(d.name)));
-  negatives.push({ query, city, shown: [...new Set(shown)] });
+  const reply: string = s.history.at(-1)?.text ?? "";
+  // Never presented as the dish: the reply must say it isn't sold, and any cards must be labelled as similar suggestions.
+  const ok = /couldn’t find/.test(reply) && (shown.length === 0 || /similar dishes/.test(reply)) && !shown.some(n => n.toLowerCase() === query);
+  negatives.push({ query, city, shown: [...new Set(shown)], reply, ok });
 }
 // Constraints combined with a dish name keep both the dish and the constraint.
 const combos: { query: string; city: string; bad: string[] }[] = [];
@@ -136,14 +139,14 @@ server.closeAllConnections(); server.close();
 
 const misses = rows.filter(r => !r.found), impure = rows.filter(r => r.wrong.length);
 // "veg fried rice" deliberately maps to Schezwan Fried Rice (the only vegetarian fried rice), with a "closest match" note.
-const falsePositives = negatives.filter(n => n.shown.length), badCombos = combos.filter(c => c.bad.length);
+const falsePositives = negatives.filter(n => !n.ok), badCombos = combos.filter(c => c.bad.length);
 const dir = new URL("../evaluation/matching/", import.meta.url);
 mkdirSync(dir, { recursive: true });
 writeFileSync(new URL("report.json", dir), JSON.stringify({ clock: new Date(clock).toISOString(), queries: rows.length, misses, impure, falsePositives, badCombos, negatives, combos, rows }, null, 2) + "\n");
 const line = (r: Row) => `| ${r.dish} | ${r.city} | ${r.query} | ${r.found ? r.wrong.join(", ") : "nothing shown"} |`;
 writeFileSync(new URL("summary.md", dir), `# Dish-matching audit\n\n${rows.length} queries over ${dishes.length} dishes in every city that sells them.\n\n` +
   `- Found (recall): ${rows.length - misses.length}/${rows.length}\n- Only the requested dish shown (precision): ${rows.length - impure.length}/${rows.length}\n` +
-  `- Dishes not on Twiggy return nothing (no look-alikes): ${negatives.length - falsePositives.length}/${negatives.length}\n` +
+  `- Dishes not on Twiggy are never passed off as the dish (refused; any suggestions labelled “similar”): ${negatives.length - falsePositives.length}/${negatives.length}\n` +
   `- Dish + constraint combinations honoured: ${combos.length - badCombos.length}/${combos.length}\n\n` +
   [...falsePositives.map(n => `- ✗ “${n.query}” in ${n.city} showed ${n.shown.join(", ")}`), ...badCombos.map(c => `- ✗ “${c.query}” in ${c.city}: ${c.bad.join(", ")}`)].join("\n") + "\n\n" +
   (misses.length + impure.length ? "| Dish | City | Query | Problem |\n|---|---|---|---|\n" + [...misses, ...impure].map(line).join("\n") + "\n" : "No misses and no wrong dishes.\n"));

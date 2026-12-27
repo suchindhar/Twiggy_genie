@@ -8,7 +8,7 @@ import {
   etaMinutes,
   isOpenNow,
   judgeDish,
-  normaliseAllergens,
+  parseAllergens,
   sanitizeDescription,
   dishQueryMatcher,
 } from "./rules.js";
@@ -98,7 +98,7 @@ export class TwiggyService {
       profile: {
         ...(input.name && { name: input.name }),
         diet: input.diet,
-        allergens: normaliseAllergens(input.allergens ?? []),
+        allergens: parseAllergens(input.allergens ?? []),
         city,
         budget: input.budget ?? 500,
         address: {
@@ -148,7 +148,7 @@ export class TwiggyService {
       delete p.defaultAddressId;
     }
     if (patch.diet) p.diet = patch.diet;
-    if (patch.allergens) p.allergens = normaliseAllergens(patch.allergens);
+    if (patch.allergens) p.allergens = parseAllergens(patch.allergens);
     if (patch.budget !== undefined) p.budget = patch.budget;
     if (patch.address) {
       p.address = { ...p.address, ...patch.address };
@@ -216,11 +216,11 @@ export class TwiggyService {
     return this.searchCatalogue(profile, f);
   }
 
-  searchCatalogue(profile: Profile, f: SearchFilters) {
+  /** Full eligible inventory before ranking, pagination and the three-dish card limit. */
+  *catalogueMatches(profile: Profile, f: SearchFilters) {
     const city = f.city ? this.resolveCity(f.city) : profile.city;
     const q = f.query?.trim().toLowerCase();
     const nowDate = new Date(this.now());
-    const results = [];
 
     const cityDishes = [...this.store.restaurants.values()].filter((r) => r.city === city)
       .flatMap((r) => (this.store.dishesByRestaurant.get(r.id) ?? []).map((d) => d.name));
@@ -242,8 +242,14 @@ export class TwiggyService {
         if (f.max_eta_minutes !== undefined && etaMinutes(d.prep_minutes, r, profile.address) > f.max_eta_minutes) return false;
         return true;
       });
-      if (dishes.length === 0) continue;
+      if (dishes.length) yield {restaurant:r, dishes, open};
+    }
+  }
 
+  searchCatalogue(profile: Profile, f: SearchFilters) {
+    const city = f.city ? this.resolveCity(f.city) : profile.city;
+    const results = [];
+    for (const {restaurant:r, dishes, open} of this.catalogueMatches(profile,f)) {
       const fastest = Math.min(...dishes.map((d) => d.prep_minutes));
       results.push({
         restaurant_id: r.id,
@@ -292,24 +298,36 @@ export class TwiggyService {
   // ---------- cart ----------
 
   async addToCart(userId: string, dishId: string, quantity = 1) {
-    this.assertQuantity(quantity, 1);
-    const { dish, restaurant } = await this.assertOrderable(userId, dishId);
+    return this.addItems(userId, [{dish_id:dishId, quantity}]);
+  }
+
+  /** Validate the entire request on a detached cart before the single write. */
+  async addItems(userId:string, items:Cart["items"], cap?:number) {
+    const {profile} = await this.user(userId);
     const cart = await this.repo.getCart(userId);
-    if (cart.restaurant_id && cart.restaurant_id !== restaurant.id && cart.items.length) {
-      throw new TwiggyError(
-        "CART_RESTAURANT_MISMATCH",
-        `Your cart has items from ${this.restaurant(cart.restaurant_id).name}. Remove them before adding from ${restaurant.name}.`,
-        { cart_restaurant_id: cart.restaurant_id },
-      );
+    for (const item of items) {
+      const quantity = item.quantity;
+      this.assertQuantity(quantity, 1);
+      const { dish, restaurant } = this.assertOrderableForProfile(profile, item.dish_id);
+      if (cart.restaurant_id && cart.restaurant_id !== restaurant.id && cart.items.length) {
+        throw new TwiggyError(
+          "CART_RESTAURANT_MISMATCH",
+          `Your cart has items from ${this.restaurant(cart.restaurant_id).name}. Remove them before adding from ${restaurant.name}.`,
+          { cart_restaurant_id: cart.restaurant_id },
+        );
+      }
+      cart.restaurant_id = restaurant.id;
+      const line = cart.items.find((i) => i.dish_id === dish.id);
+      const next = (line?.quantity ?? 0) + quantity;
+      this.assertQuantity(next, 1);
+      if (line) line.quantity = next;
+      else cart.items.push({ dish_id: dish.id, quantity });
     }
-    cart.restaurant_id = restaurant.id;
-    const line = cart.items.find((i) => i.dish_id === dish.id);
-    const next = (line?.quantity ?? 0) + quantity;
-    this.assertQuantity(next, 1);
-    if (line) line.quantity = next;
-    else cart.items.push({ dish_id: dish.id, quantity });
+    const view = this.cartView(profile, cart);
+    if ((items.length>1 || cap!==undefined) && view.total>Math.min(profile.budget,cap??Infinity))
+      throw new TwiggyError("BUDGET_EXCEEDED", "The full cart would exceed your budget.");
     await this.repo.saveCart(cart);
-    return this.viewCart(userId);
+    return view;
   }
 
   async updateCartItem(userId: string, dishId: string, quantity: number, replacementId?: string) {
@@ -482,14 +500,14 @@ export class TwiggyService {
     return [...orders].sort((a, b) => b.placedAt - a.placedAt).map((o) => this.orderView(o));
   }
 
-  async reorder(userId: string, orderId: string, limits?: { cap: number; diet: Profile["diet"]; allergens: string[]; spice?: number; minutes?: number }) {
+  async reorder(userId: string, orderId: string, limits?: { cap: number; diet: Profile["diet"]; allergens: string[]; spice?: number; maxSpice?: number; minutes?: number }) {
     const order = await this.order(userId, orderId);
     const { profile } = await this.user(userId);
     const cart = await this.repo.getCart(userId);
     if (cart.items.length) throw new TwiggyError("BAD_REQUEST", "Review or empty your current cart before reordering.");
     const items = order.items.map(item => {
       const { dish } = this.assertOrderableForProfile(profile, item.dish_id);
-      if (limits && (!judgeDish(limits, dish).allowed || dish.spice_level < (limits.spice ?? 0)))
+      if (limits && (!judgeDish(limits, dish).allowed || dish.spice_level < (limits.spice ?? 0) || dish.spice_level > (limits.maxSpice ?? 5)))
         throw new TwiggyError("BAD_REQUEST", "This meal no longer matches your request.");
       this.assertQuantity(item.quantity, 1);
       if (dish.restaurant_id !== order.restaurant_id) throw new TwiggyError("CART_CHANGED", "The menu has changed.");

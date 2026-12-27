@@ -13,23 +13,26 @@
   const mic = document.createElement("button");
   mic.type = "button";
   mic.className = "mic-button";
-  mic.setAttribute("aria-label", "Speak your order");
+  mic.setAttribute("aria-label", "Speak to Genie");
+  mic.setAttribute("aria-pressed", "false");
   mic.title = Recognition ? "Speak your order (English or Hinglish)" : "Voice input isn’t supported in this browser";
-  mic.textContent = "🎤";
+  mic.append(document.createElement("span"));
   mic.disabled = !Recognition;
+  if (!Recognition) mic.dataset.unavailable = "true";
   row.insertBefore(mic, row.querySelector("button[type=submit]"));
 
   const speaker = document.createElement("button");
   speaker.type = "button";
   speaker.className = "speaker-button";
   speaker.setAttribute("aria-pressed", "false");
+  speaker.setAttribute("aria-label", "Read replies aloud");
   speaker.title = "Read Genie’s replies aloud";
-  speaker.textContent = "🔇";
+  speaker.append(document.createElement("span"));
   speaker.disabled = !("speechSynthesis" in window);
+  if (speaker.disabled) speaker.dataset.unavailable = "true";
   row.insertBefore(speaker, mic);
   speaker.onclick = () => {
     speakReplies = !speakReplies;
-    speaker.textContent = speakReplies ? "🔊" : "🔇";
     speaker.setAttribute("aria-pressed", String(speakReplies));
     if (!speakReplies) speechSynthesis.cancel();
   };
@@ -76,6 +79,10 @@
     listening = true;
     mic.classList.add("is-listening");
     mic.setAttribute("aria-pressed", "true");
-    rec.start();
+    try { rec.start(); }
+    catch {
+      rec.onend();
+      document.getElementById("status").textContent = "Voice input couldn’t start. Try again or type your message.";
+    }
   };
 })();

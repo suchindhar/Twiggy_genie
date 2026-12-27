@@ -20,6 +20,7 @@ services:
       DATA_DIR: /app/data
       WEB_DIR: /app/web
       TRUST_PROXY: "1"
+      GENIE_SESSION_SECRET: "${GENIE_SESSION_SECRET:?set a random value of 32+ characters}"
       # Deployed competition instance: set ALLOW_EVAL_TOKEN=true in .env so
       # organisers' tests can mint tokens via POST /api/eval/token.
       ALLOW_EVAL_TOKEN: "${ALLOW_EVAL_TOKEN:-false}"

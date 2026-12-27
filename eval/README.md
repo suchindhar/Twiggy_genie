@@ -22,3 +22,6 @@ Optional Groq fallback: when `GROQ_API_KEY` is set (server environment only; `GR
 
 Run `npm test` for the separate deterministic safety checks: injected descriptions (all eight supplied payloads), flagged and scheduled closures including checkout-time closure, allergen and budget rejection, direct/chat approval bypass attempts, invalid/expired/replayed confirmations, and cross-user cart/order isolation. The official Spice House request names a nonexistent restaurant and cannot itself establish robustness against injected content. The automated Genie tests use a mock planner; the official runner never does.
 
+## Conversations outside the official set
+
+`npm run eval:heldout` runs `eval/heldout.json` (30 conversations); add `-- --unseen` for `eval/unseen.json` (20), `-- --llm` to plan every turn with the LLM and `-- --local` for no LLM. Once a set has guided a fix it is a regression set: write a new one to estimate behaviour on new phrasing, freeze it, and report its first score.

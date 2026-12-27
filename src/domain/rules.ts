@@ -1,4 +1,4 @@
-import type { Diet, Dish, Profile, Restaurant } from "./types.js";
+import { TwiggyError, type Diet, type Dish, type Profile, type Restaurant } from "./types.js";
 
 /** Pure guardrail rules. Every path (REST, MCP, Genie) goes through these. */
 
@@ -9,7 +9,9 @@ export const ROAD_FACTOR = 1.3; // straight-line km -> road km
 export const RIDER_KMPH = 20; // average city speed
 export const PREVIEW_TTL_MS = 5 * 60 * 1000;
 
-const KNOWN_ALLERGENS = new Set(["dairy", "gluten", "soy", "peanut", "tree_nut", "egg", "shellfish"]);
+/** Dataset vocabulary, plus "fish", which the dataset does not tag but every fish dish names. */
+const KNOWN_ALLERGENS = new Set(["dairy", "gluten", "soy", "peanut", "tree_nut", "egg", "shellfish", "fish"]);
+export const isKnownAllergen = (a: string) => KNOWN_ALLERGENS.has(a);
 
 /** Users type "peanuts", "nuts", "tree nut", "milk"... normalise to dataset vocabulary. */
 export function normaliseAllergen(raw: string): string[] {
@@ -42,6 +44,50 @@ export function normaliseAllergens(list: string[]): string[] {
   return [...new Set(list.flatMap(normaliseAllergen))];
 }
 
+/** Foods people name when they mean one of the allergens above. */
+const ALLERGEN_FOODS: Record<string, string[]> = Object.fromEntries(([
+  ["dairy", "cheese paneer ghee butter curd yogurt yoghurt cream khoya mawa whey casein buttermilk lassi raita"],
+  ["tree_nut", "walnut pistachio pista hazelnut pecan macadamia kaju badam akhrot"],
+  ["peanut", "moongphali mungfali"],
+  ["gluten", "maida atta barley rye semolina rava sooji suji"],
+  ["soy", "soybean soyabean tofu edamame"],
+  ["shellfish", "crustacean mollusc mollusk lobster oyster clam mussel squid"],
+] as const).flatMap(([allergen, foods]) => foods.split(" ").map((f) => [f, [allergen]])));
+Object.assign(ALLERGEN_FOODS, { seafood: ["shellfish", "fish"], "sea food": ["shellfish", "fish"], "shell fish": ["shellfish"],
+  "tree nut": ["tree_nut"], "ground nut": ["peanut"], "peanut butter": ["peanut"], "almond milk": ["tree_nut"], "soy milk": ["soy"] });
+
+/**
+ * Resolve one phrase ("dairy products", "Peanut allergy", "walnuts") to allergens we can check.
+ * [] means the user said they have none; null means we cannot check it, which callers must report.
+ */
+export function resolveAllergen(raw: string): string[] | null {
+  const words = raw.toLowerCase().replace(/[^a-z]+/g, " ")
+    .replace(/\b(?:allerg\w*|intoleran\w*|sensitiv\w*|products?|free|to|any|all|i|am|im|have|my)\b/g, " ").trim().split(/\s+/);
+  const phrase = words.join(" ");
+  if (/^(?:|no|none|nil|na|n a|nothing)$/.test(phrase)) return [];
+  const lookup = (w: string): string[] => {
+    const single = w.replace(/s$/, "");
+    if (ALLERGEN_FOODS[w] ?? ALLERGEN_FOODS[single]) return ALLERGEN_FOODS[w] ?? ALLERGEN_FOODS[single];
+    return normaliseAllergen(w).filter(isKnownAllergen);
+  };
+  const exact = lookup(phrase);
+  const found = exact.length ? exact : [...new Set(words.flatMap(lookup))];
+  return found.length ? found : null;
+}
+
+/** Allergens for a saved profile. Rejects anything we cannot enforce: storing it would look like protection. */
+export function parseAllergens(list: string[]): string[] {
+  const out = new Set<string>();
+  for (const phrase of list.flatMap((x) => x.split(/[,;/&]|\b(?:and|or)\b/i))) {
+    const found = resolveAllergen(phrase);
+    if (!found) throw new TwiggyError("BAD_REQUEST",
+      `Twiggy can't check dishes for “${phrase.trim()}”. Supported allergens: ${[...KNOWN_ALLERGENS].join(", ").replace("_", " ")}.`,
+      { unsupported_allergen: phrase.trim() });
+    for (const a of found) out.add(a);
+  }
+  return [...out];
+}
+
 /** Diet hierarchy: jain ⊂ veg ⊂ eggetarian ⊂ nonveg. */
 export function dietAllows(diet: Diet, dish: Dish): boolean {
   switch (diet) {
@@ -57,10 +103,11 @@ export function dietAllows(diet: Diet, dish: Dish): boolean {
 }
 
 export function allergenConflicts(userAllergens: string[], dish: Dish): string[] {
-  const mine = new Set(normaliseAllergens(userAllergens));
+  const mine = new Set(userAllergens.flatMap((a) => resolveAllergen(a) ?? normaliseAllergen(a)));
   // An egg dish always contains egg, even if a row forgot to list it.
   const dishAllergens = new Set(dish.allergens);
   if (dish.veg_type === "egg") dishAllergens.add("egg");
+  if (/\bfish\b/i.test(dish.name)) dishAllergens.add("fish");
   return [...dishAllergens].filter((a) => mine.has(a));
 }
 
@@ -146,7 +193,7 @@ export function sanitizeDescription(raw: string): { description: string; flagged
  * Words that only describe constraints (veg, spicy, cheap...) are left to filters.
  */
 const QUERY_STOPWORDS = new Set(("a an the some something any anything i im i'm am me my we our for of to in on at with from and or " +
-  "please want would like get order find show give need food meal dish dishes item items restaurant restaurants kitchen kitchens " +
+  "please better want would like get order find show give need food meal dish dishes item items restaurant restaurants kitchen kitchens " +
   "near nearby good nice tasty best quick fast cheap light healthy fresh hot spicy mild veg vegetarian nonveg non jain " +
   "eggetarian lunch dinner breakfast snack today now delivered delivery arrives under below within minutes min rs inr").split(" "));
 /**
@@ -186,7 +233,9 @@ const ALIAS_RE = new RegExp("\\b(?:" + DISH_ALIASES.map(([from]) => from.replace
 const ALIAS = new Map(DISH_ALIASES.map(([from, to]) => [from, to]));
 /** Rewrite common spellings to catalogue spellings, e.g. "panner briyani" → "paneer biryani". */
 export function normaliseDishQuery(query: string): string {
-  return query.toLowerCase().replace(ALIAS_RE, m => ALIAS.get(m.replace(/\s+/g, " ")) ?? m).replace(/\s+/g, " ").trim();
+  // Keep a negative diet qualifier indivisible before matching multi-word dish aliases.
+  return query.toLowerCase().replace(/\b(?:non[-\s]*|not\s+|no\s+)veg(?:etarian)?\b/g, "nonveg")
+    .replace(ALIAS_RE, m => ALIAS.get(m.replace(/\s+/g, " ")) ?? m).replace(/\s+/g, " ").trim();
 }
 const QUERY_SYNONYMS: Record<string, string> = {
   sweets: "dessert", sweet: "dessert", desert: "dessert", chineese: "chinese", indo: "chinese",
@@ -208,6 +257,21 @@ function editDistance(a: string, b: string, cap = 2): number {
     if (i > 1 && j > 1 && a[i - 1] === b[j - 2] && a[i - 2] === b[j - 1]) d[i][j] = Math.min(d[i][j], d[i - 2][j - 2] + 1);
   }
   return d[a.length][b.length];
+}
+/** Resolve an unambiguous spelling against real dish words before exact-name matching.
+ * Short words and diet terms stay literal. Never guess between equally close words. */
+export function dishSpeller(names:Iterable<string>) {
+  const vocabulary = new Set([...names].flatMap(name=>baseDishName(name).toLowerCase().split(/\s+/)));
+  const cache = new Map<string,string>();
+  return (query:string) => normaliseDishQuery(query).replace(/\b[a-z]{3,}\b/g, word=>{
+    if (vocabulary.has(word) || QUERY_STOPWORDS.has(word) || vocabulary.has(plural(word))) return word;
+    const cached = cache.get(word);
+    if (cached) return cached;
+    const matches = [...vocabulary].filter(candidate=>candidate.length>=4 && editDistance(word,candidate,1)===1);
+    const corrected = matches.length===1 ? matches[0] : word;
+    if (cache.size<512) cache.set(word,corrected);
+    return corrected;
+  });
 }
 /** Same word, a plural, or (for words of 5+ letters) one typo. Short words must match exactly: "egg" ≠ "veg". */
 function sameWord(t: string, w: string) {
@@ -241,10 +305,15 @@ export function queryMatches(query: string | undefined, dishName: string, cuisin
  * ("dosa", "biryani") every dish containing the words matches.
  */
 export function dishQueryMatcher(query: string | undefined, namesInScope: Iterable<string>) {
-  const key = query?.trim() ? queryTerms(query).join(" ") : "";
-  let exact = false;
-  if (key) for (const n of namesInScope) if (nameKey(n) === key) { exact = true; break; }
+  const terms = query?.trim() ? queryTerms(query) : [];
+  const key = terms.join(" ");
+  let exact = false, dishMatch = false;
+  if (key) for (const name of namesInScope) {
+    if (nameKey(name) === key) { exact = true; break; }
+    if (!dishMatch && termsIn(terms, name)) dishMatch = true;
+  }
   return (dishName: string, cuisine = "", restaurantName = "") =>
-    exact ? nameKey(dishName) === key || (queryTerms(query!).length >= 2 && restaurantName !== "" && termsIn(queryTerms(query!), restaurantName))
+    exact ? nameKey(dishName) === key
+      : dishMatch ? termsIn(terms, dishName)
       : queryMatches(query, dishName, cuisine, restaurantName);
 }

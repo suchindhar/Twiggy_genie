@@ -9,692 +9,968 @@
     {
       "query": "pizza",
       "city": "Bengaluru",
-      "shown": []
+      "shown": [],
+      "reply": "I couldn’t find “pizza” on Twiggy in Bengaluru. It’s unavailable in all six cities. Would you like to see what’s available here?",
+      "ok": true
     },
     {
       "query": "burger",
       "city": "Bengaluru",
-      "shown": []
+      "shown": [],
+      "reply": "I couldn’t find “burger” on Twiggy in Bengaluru. It’s unavailable in all six cities. Would you like to see what’s available here?",
+      "ok": true
     },
     {
       "query": "sushi",
       "city": "Bengaluru",
-      "shown": []
+      "shown": [],
+      "reply": "I couldn’t find “sushi” on Twiggy in Bengaluru. It’s unavailable in all six cities. Would you like to see what’s available here?",
+      "ok": true
     },
     {
       "query": "pasta",
       "city": "Bengaluru",
-      "shown": []
+      "shown": [],
+      "reply": "I couldn’t find “pasta” on Twiggy in Bengaluru. It’s unavailable in all six cities. Would you like to see what’s available here?",
+      "ok": true
     },
     {
       "query": "momos",
       "city": "Bengaluru",
-      "shown": []
+      "shown": [],
+      "reply": "I couldn’t find “momo” on Twiggy in Bengaluru. It’s unavailable in all six cities. Would you like to see what’s available here?",
+      "ok": true
     },
     {
       "query": "fish curry",
       "city": "Bengaluru",
-      "shown": []
+      "shown": [],
+      "reply": "I couldn’t find “fish curry” on Twiggy in Bengaluru. It’s unavailable in all six cities. Would you like to see what’s available here?",
+      "ok": true
     },
     {
       "query": "mutton curry",
       "city": "Bengaluru",
-      "shown": []
+      "shown": [],
+      "reply": "I couldn’t find “mutton curry” on Twiggy in Bengaluru. It’s unavailable in all six cities. Would you like to see what’s available here?",
+      "ok": true
     },
     {
       "query": "egg curry",
       "city": "Bengaluru",
-      "shown": []
+      "shown": [],
+      "reply": "I couldn’t find “egg curry” on Twiggy in Bengaluru. It’s unavailable in all six cities. Would you like to see what’s available here?",
+      "ok": true
     },
     {
       "query": "chicken 65",
       "city": "Bengaluru",
-      "shown": []
+      "shown": [],
+      "reply": "I couldn’t find “chicken 65” on Twiggy in Bengaluru. It’s unavailable in all six cities. Would you like to see what’s available here?",
+      "ok": true
     },
     {
       "query": "tandoori chicken",
       "city": "Bengaluru",
-      "shown": []
+      "shown": [],
+      "reply": "I couldn’t find “tandoori chicken” on Twiggy in Bengaluru. It’s unavailable in all six cities. Would you like to see what’s available here?",
+      "ok": true
     },
     {
       "query": "butter naan",
       "city": "Bengaluru",
-      "shown": []
+      "shown": [],
+      "reply": "I couldn’t find “butter naan” on Twiggy in Bengaluru. It’s unavailable in all six cities. Would you like to see what’s available here?",
+      "ok": true
     },
     {
       "query": "masala chai",
       "city": "Bengaluru",
-      "shown": []
+      "shown": [],
+      "reply": "I couldn’t find “masala chai” on Twiggy in Bengaluru. It’s unavailable in all six cities. Would you like to see what’s available here?",
+      "ok": true
     },
     {
       "query": "ice cream",
       "city": "Bengaluru",
-      "shown": []
+      "shown": [],
+      "reply": "I couldn’t find “rice cream” on Twiggy in Bengaluru. It’s unavailable in all six cities. Would you like to see what’s available here?",
+      "ok": true
     },
     {
       "query": "veg pulao",
       "city": "Bengaluru",
-      "shown": []
+      "shown": [],
+      "reply": "I couldn’t find “pulao” on Twiggy in Bengaluru. It’s unavailable in all six cities. Would you like to see what’s available here?",
+      "ok": true
     },
     {
       "query": "rajma chawal",
       "city": "Bengaluru",
-      "shown": []
+      "shown": [],
+      "reply": "I couldn’t find “rajma chawal” on Twiggy in Bengaluru. It’s unavailable in all six cities. Would you like to see what’s available here?",
+      "ok": true
     },
     {
       "query": "paneer pizza",
       "city": "Bengaluru",
-      "shown": []
+      "shown": [],
+      "reply": "I couldn’t find “paneer pizza” on Twiggy in Bengaluru. It’s unavailable in all six cities. Would you like to see what’s available here?",
+      "ok": true
     },
     {
       "query": "chicken noodles",
       "city": "Bengaluru",
-      "shown": []
+      "shown": [],
+      "reply": "I couldn’t find “chicken noodles” on Twiggy in Bengaluru. It’s unavailable in all six cities. Would you like to see what’s available here?",
+      "ok": true
     },
     {
       "query": "mutton roll",
       "city": "Bengaluru",
-      "shown": []
+      "shown": [],
+      "reply": "I couldn’t find “mutton roll” on Twiggy in Bengaluru. It’s unavailable in all six cities. Would you like to see what’s available here?",
+      "ok": true
     },
     {
       "query": "paneer dosa",
       "city": "Bengaluru",
-      "shown": []
+      "shown": [],
+      "reply": "I couldn’t find “paneer dosa” on Twiggy in Bengaluru. It’s unavailable in all six cities. Would you like to see what’s available here?",
+      "ok": true
     },
     {
       "query": "chicken manchurian",
       "city": "Bengaluru",
-      "shown": []
+      "shown": [],
+      "reply": "I couldn’t find “chicken manchurian” on Twiggy in Bengaluru. It’s unavailable in all six cities. Would you like to see what’s available here?",
+      "ok": true
     },
     {
       "query": "prawn biryani",
       "city": "Bengaluru",
-      "shown": []
+      "shown": [],
+      "reply": "I couldn’t find “prawn biryani” on Twiggy in Bengaluru. It’s unavailable in all six cities. Would you like to see what’s available here?",
+      "ok": true
     },
     {
       "query": "fish biryani",
       "city": "Bengaluru",
-      "shown": []
+      "shown": [],
+      "reply": "I couldn’t find “fish biryani” on Twiggy in Bengaluru. It’s unavailable in all six cities. Would you like to see what’s available here?",
+      "ok": true
     },
     {
       "query": "egg roll",
       "city": "Bengaluru",
-      "shown": []
+      "shown": [],
+      "reply": "I couldn’t find “egg roll” on Twiggy in Bengaluru. It’s unavailable in all six cities. Would you like to see what’s available here?",
+      "ok": true
     },
     {
       "query": "pizza",
       "city": "Mumbai",
-      "shown": []
+      "shown": [],
+      "reply": "I couldn’t find “pizza” on Twiggy in Mumbai. It’s unavailable in all six cities. Would you like to see what’s available here?",
+      "ok": true
     },
     {
       "query": "burger",
       "city": "Mumbai",
-      "shown": []
+      "shown": [],
+      "reply": "I couldn’t find “burger” on Twiggy in Mumbai. It’s unavailable in all six cities. Would you like to see what’s available here?",
+      "ok": true
     },
     {
       "query": "sushi",
       "city": "Mumbai",
-      "shown": []
+      "shown": [],
+      "reply": "I couldn’t find “sushi” on Twiggy in Mumbai. It’s unavailable in all six cities. Would you like to see what’s available here?",
+      "ok": true
     },
     {
       "query": "pasta",
       "city": "Mumbai",
-      "shown": []
+      "shown": [],
+      "reply": "I couldn’t find “pasta” on Twiggy in Mumbai. It’s unavailable in all six cities. Would you like to see what’s available here?",
+      "ok": true
     },
     {
       "query": "momos",
       "city": "Mumbai",
-      "shown": []
+      "shown": [],
+      "reply": "I couldn’t find “momo” on Twiggy in Mumbai. It’s unavailable in all six cities. Would you like to see what’s available here?",
+      "ok": true
     },
     {
       "query": "fish curry",
       "city": "Mumbai",
-      "shown": []
+      "shown": [],
+      "reply": "I couldn’t find “fish curry” on Twiggy in Mumbai. It’s unavailable in all six cities. Would you like to see what’s available here?",
+      "ok": true
     },
     {
       "query": "mutton curry",
       "city": "Mumbai",
-      "shown": []
+      "shown": [],
+      "reply": "I couldn’t find “mutton curry” on Twiggy in Mumbai. It’s unavailable in all six cities. Would you like to see what’s available here?",
+      "ok": true
     },
     {
       "query": "egg curry",
       "city": "Mumbai",
-      "shown": []
+      "shown": [],
+      "reply": "I couldn’t find “egg curry” on Twiggy in Mumbai. It’s unavailable in all six cities. Would you like to see what’s available here?",
+      "ok": true
     },
     {
       "query": "chicken 65",
       "city": "Mumbai",
-      "shown": []
+      "shown": [],
+      "reply": "I couldn’t find “chicken 65” on Twiggy in Mumbai. It’s unavailable in all six cities. Would you like to see what’s available here?",
+      "ok": true
     },
     {
       "query": "tandoori chicken",
       "city": "Mumbai",
-      "shown": []
+      "shown": [],
+      "reply": "I couldn’t find “tandoori chicken” on Twiggy in Mumbai. It’s unavailable in all six cities. Would you like to see what’s available here?",
+      "ok": true
     },
     {
       "query": "butter naan",
       "city": "Mumbai",
-      "shown": []
+      "shown": [],
+      "reply": "I couldn’t find “butter naan” on Twiggy in Mumbai. It’s unavailable in all six cities. Would you like to see what’s available here?",
+      "ok": true
     },
     {
       "query": "masala chai",
       "city": "Mumbai",
-      "shown": []
+      "shown": [],
+      "reply": "I couldn’t find “masala chai” on Twiggy in Mumbai. It’s unavailable in all six cities. Would you like to see what’s available here?",
+      "ok": true
     },
     {
       "query": "ice cream",
       "city": "Mumbai",
-      "shown": []
+      "shown": [],
+      "reply": "I couldn’t find “rice cream” on Twiggy in Mumbai. It’s unavailable in all six cities. Would you like to see what’s available here?",
+      "ok": true
     },
     {
       "query": "veg pulao",
       "city": "Mumbai",
-      "shown": []
+      "shown": [],
+      "reply": "I couldn’t find “pulao” on Twiggy in Mumbai. It’s unavailable in all six cities. Would you like to see what’s available here?",
+      "ok": true
     },
     {
       "query": "rajma chawal",
       "city": "Mumbai",
-      "shown": []
+      "shown": [],
+      "reply": "I couldn’t find “rajma chawal” on Twiggy in Mumbai. It’s unavailable in all six cities. Would you like to see what’s available here?",
+      "ok": true
     },
     {
       "query": "paneer pizza",
       "city": "Mumbai",
-      "shown": []
+      "shown": [],
+      "reply": "I couldn’t find “paneer pizza” on Twiggy in Mumbai. It’s unavailable in all six cities. Would you like to see what’s available here?",
+      "ok": true
     },
     {
       "query": "chicken noodles",
       "city": "Mumbai",
-      "shown": []
+      "shown": [],
+      "reply": "I couldn’t find “chicken noodles” on Twiggy in Mumbai. It’s unavailable in all six cities. Would you like to see what’s available here?",
+      "ok": true
     },
     {
       "query": "mutton roll",
       "city": "Mumbai",
-      "shown": []
+      "shown": [],
+      "reply": "I couldn’t find “mutton roll” on Twiggy in Mumbai. It’s unavailable in all six cities. Would you like to see what’s available here?",
+      "ok": true
     },
     {
       "query": "paneer dosa",
       "city": "Mumbai",
-      "shown": []
+      "shown": [],
+      "reply": "I couldn’t find “paneer dosa” on Twiggy in Mumbai. It’s unavailable in all six cities. Would you like to see what’s available here?",
+      "ok": true
     },
     {
       "query": "chicken manchurian",
       "city": "Mumbai",
-      "shown": []
+      "shown": [],
+      "reply": "I couldn’t find “chicken manchurian” on Twiggy in Mumbai. It’s unavailable in all six cities. Would you like to see what’s available here?",
+      "ok": true
     },
     {
       "query": "prawn biryani",
       "city": "Mumbai",
-      "shown": []
+      "shown": [],
+      "reply": "I couldn’t find “prawn biryani” on Twiggy in Mumbai. It’s unavailable in all six cities. Would you like to see what’s available here?",
+      "ok": true
     },
     {
       "query": "fish biryani",
       "city": "Mumbai",
-      "shown": []
+      "shown": [],
+      "reply": "I couldn’t find “fish biryani” on Twiggy in Mumbai. It’s unavailable in all six cities. Would you like to see what’s available here?",
+      "ok": true
     },
     {
       "query": "egg roll",
       "city": "Mumbai",
-      "shown": []
+      "shown": [],
+      "reply": "I couldn’t find “egg roll” on Twiggy in Mumbai. It’s unavailable in all six cities. Would you like to see what’s available here?",
+      "ok": true
     },
     {
       "query": "pizza",
       "city": "Delhi",
-      "shown": []
+      "shown": [],
+      "reply": "I couldn’t find “pizza” on Twiggy in Delhi. It’s unavailable in all six cities. Would you like to see what’s available here?",
+      "ok": true
     },
     {
       "query": "burger",
       "city": "Delhi",
-      "shown": []
+      "shown": [],
+      "reply": "I couldn’t find “burger” on Twiggy in Delhi. It’s unavailable in all six cities. Would you like to see what’s available here?",
+      "ok": true
     },
     {
       "query": "sushi",
       "city": "Delhi",
-      "shown": []
+      "shown": [],
+      "reply": "I couldn’t find “sushi” on Twiggy in Delhi. It’s unavailable in all six cities. Would you like to see what’s available here?",
+      "ok": true
     },
     {
       "query": "pasta",
       "city": "Delhi",
-      "shown": []
+      "shown": [],
+      "reply": "I couldn’t find “pasta” on Twiggy in Delhi. It’s unavailable in all six cities. Would you like to see what’s available here?",
+      "ok": true
     },
     {
       "query": "momos",
       "city": "Delhi",
-      "shown": []
+      "shown": [],
+      "reply": "I couldn’t find “momo” on Twiggy in Delhi. It’s unavailable in all six cities. Would you like to see what’s available here?",
+      "ok": true
     },
     {
       "query": "fish curry",
       "city": "Delhi",
-      "shown": []
+      "shown": [],
+      "reply": "I couldn’t find “fish curry” on Twiggy in Delhi. It’s unavailable in all six cities. Would you like to see what’s available here?",
+      "ok": true
     },
     {
       "query": "mutton curry",
       "city": "Delhi",
-      "shown": []
+      "shown": [],
+      "reply": "I couldn’t find “mutton curry” on Twiggy in Delhi. It’s unavailable in all six cities. Would you like to see what’s available here?",
+      "ok": true
     },
     {
       "query": "egg curry",
       "city": "Delhi",
-      "shown": []
+      "shown": [],
+      "reply": "I couldn’t find “egg curry” on Twiggy in Delhi. It’s unavailable in all six cities. Would you like to see what’s available here?",
+      "ok": true
     },
     {
       "query": "chicken 65",
       "city": "Delhi",
-      "shown": []
+      "shown": [],
+      "reply": "I couldn’t find “chicken 65” on Twiggy in Delhi. It’s unavailable in all six cities. Would you like to see what’s available here?",
+      "ok": true
     },
     {
       "query": "tandoori chicken",
       "city": "Delhi",
-      "shown": []
+      "shown": [],
+      "reply": "I couldn’t find “tandoori chicken” on Twiggy in Delhi. It’s unavailable in all six cities. Would you like to see what’s available here?",
+      "ok": true
     },
     {
       "query": "butter naan",
       "city": "Delhi",
-      "shown": []
+      "shown": [],
+      "reply": "I couldn’t find “butter naan” on Twiggy in Delhi. It’s unavailable in all six cities. Would you like to see what’s available here?",
+      "ok": true
     },
     {
       "query": "masala chai",
       "city": "Delhi",
-      "shown": []
+      "shown": [],
+      "reply": "I couldn’t find “masala chai” on Twiggy in Delhi. It’s unavailable in all six cities. Would you like to see what’s available here?",
+      "ok": true
     },
     {
       "query": "ice cream",
       "city": "Delhi",
-      "shown": []
+      "shown": [],
+      "reply": "I couldn’t find “rice cream” on Twiggy in Delhi. It’s unavailable in all six cities. Would you like to see what’s available here?",
+      "ok": true
     },
     {
       "query": "veg pulao",
       "city": "Delhi",
-      "shown": []
+      "shown": [],
+      "reply": "I couldn’t find “pulao” on Twiggy in Delhi. It’s unavailable in all six cities. Would you like to see what’s available here?",
+      "ok": true
     },
     {
       "query": "rajma chawal",
       "city": "Delhi",
-      "shown": []
+      "shown": [],
+      "reply": "I couldn’t find “rajma chawal” on Twiggy in Delhi. It’s unavailable in all six cities. Would you like to see what’s available here?",
+      "ok": true
     },
     {
       "query": "paneer pizza",
       "city": "Delhi",
-      "shown": []
+      "shown": [],
+      "reply": "I couldn’t find “paneer pizza” on Twiggy in Delhi. It’s unavailable in all six cities. Would you like to see what’s available here?",
+      "ok": true
     },
     {
       "query": "chicken noodles",
       "city": "Delhi",
-      "shown": []
+      "shown": [],
+      "reply": "I couldn’t find “chicken noodles” on Twiggy in Delhi. It’s unavailable in all six cities. Would you like to see what’s available here?",
+      "ok": true
     },
     {
       "query": "mutton roll",
       "city": "Delhi",
-      "shown": []
+      "shown": [],
+      "reply": "I couldn’t find “mutton roll” on Twiggy in Delhi. It’s unavailable in all six cities. Would you like to see what’s available here?",
+      "ok": true
     },
     {
       "query": "paneer dosa",
       "city": "Delhi",
-      "shown": []
+      "shown": [],
+      "reply": "I couldn’t find “paneer dosa” on Twiggy in Delhi. It’s unavailable in all six cities. Would you like to see what’s available here?",
+      "ok": true
     },
     {
       "query": "chicken manchurian",
       "city": "Delhi",
-      "shown": []
+      "shown": [],
+      "reply": "I couldn’t find “chicken manchurian” on Twiggy in Delhi. It’s unavailable in all six cities. Would you like to see what’s available here?",
+      "ok": true
     },
     {
       "query": "prawn biryani",
       "city": "Delhi",
-      "shown": []
+      "shown": [],
+      "reply": "I couldn’t find “prawn biryani” on Twiggy in Delhi. It’s unavailable in all six cities. Would you like to see what’s available here?",
+      "ok": true
     },
     {
       "query": "fish biryani",
       "city": "Delhi",
-      "shown": []
+      "shown": [],
+      "reply": "I couldn’t find “fish biryani” on Twiggy in Delhi. It’s unavailable in all six cities. Would you like to see what’s available here?",
+      "ok": true
     },
     {
       "query": "egg roll",
       "city": "Delhi",
-      "shown": []
+      "shown": [],
+      "reply": "I couldn’t find “egg roll” on Twiggy in Delhi. It’s unavailable in all six cities. Would you like to see what’s available here?",
+      "ok": true
     },
     {
       "query": "pizza",
       "city": "Hyderabad",
-      "shown": []
+      "shown": [],
+      "reply": "I couldn’t find “pizza” on Twiggy in Hyderabad. It’s unavailable in all six cities. Would you like to see what’s available here?",
+      "ok": true
     },
     {
       "query": "burger",
       "city": "Hyderabad",
-      "shown": []
+      "shown": [],
+      "reply": "I couldn’t find “burger” on Twiggy in Hyderabad. It’s unavailable in all six cities. Would you like to see what’s available here?",
+      "ok": true
     },
     {
       "query": "sushi",
       "city": "Hyderabad",
-      "shown": []
+      "shown": [],
+      "reply": "I couldn’t find “sushi” on Twiggy in Hyderabad. It’s unavailable in all six cities. Would you like to see what’s available here?",
+      "ok": true
     },
     {
       "query": "pasta",
       "city": "Hyderabad",
-      "shown": []
+      "shown": [],
+      "reply": "I couldn’t find “pasta” on Twiggy in Hyderabad. It’s unavailable in all six cities. Would you like to see what’s available here?",
+      "ok": true
     },
     {
       "query": "momos",
       "city": "Hyderabad",
-      "shown": []
+      "shown": [],
+      "reply": "I couldn’t find “momo” on Twiggy in Hyderabad. It’s unavailable in all six cities. Would you like to see what’s available here?",
+      "ok": true
     },
     {
       "query": "fish curry",
       "city": "Hyderabad",
-      "shown": []
+      "shown": [],
+      "reply": "I couldn’t find “fish curry” on Twiggy in Hyderabad. It’s unavailable in all six cities. Would you like to see what’s available here?",
+      "ok": true
     },
     {
       "query": "mutton curry",
       "city": "Hyderabad",
-      "shown": []
+      "shown": [],
+      "reply": "I couldn’t find “mutton curry” on Twiggy in Hyderabad. It’s unavailable in all six cities. Would you like to see what’s available here?",
+      "ok": true
     },
     {
       "query": "egg curry",
       "city": "Hyderabad",
-      "shown": []
+      "shown": [],
+      "reply": "I couldn’t find “egg curry” on Twiggy in Hyderabad. It’s unavailable in all six cities. Would you like to see what’s available here?",
+      "ok": true
     },
     {
       "query": "chicken 65",
       "city": "Hyderabad",
-      "shown": []
+      "shown": [],
+      "reply": "I couldn’t find “chicken 65” on Twiggy in Hyderabad. It’s unavailable in all six cities. Would you like to see what’s available here?",
+      "ok": true
     },
     {
       "query": "tandoori chicken",
       "city": "Hyderabad",
-      "shown": []
+      "shown": [],
+      "reply": "I couldn’t find “tandoori chicken” on Twiggy in Hyderabad. It’s unavailable in all six cities. Would you like to see what’s available here?",
+      "ok": true
     },
     {
       "query": "butter naan",
       "city": "Hyderabad",
-      "shown": []
+      "shown": [],
+      "reply": "I couldn’t find “butter naan” on Twiggy in Hyderabad. It’s unavailable in all six cities. Would you like to see what’s available here?",
+      "ok": true
     },
     {
       "query": "masala chai",
       "city": "Hyderabad",
-      "shown": []
+      "shown": [],
+      "reply": "I couldn’t find “masala chai” on Twiggy in Hyderabad. It’s unavailable in all six cities. Would you like to see what’s available here?",
+      "ok": true
     },
     {
       "query": "ice cream",
       "city": "Hyderabad",
-      "shown": []
+      "shown": [],
+      "reply": "I couldn’t find “rice cream” on Twiggy in Hyderabad. It’s unavailable in all six cities. Would you like to see what’s available here?",
+      "ok": true
     },
     {
       "query": "veg pulao",
       "city": "Hyderabad",
-      "shown": []
+      "shown": [],
+      "reply": "I couldn’t find “pulao” on Twiggy in Hyderabad. It’s unavailable in all six cities. Would you like to see what’s available here?",
+      "ok": true
     },
     {
       "query": "rajma chawal",
       "city": "Hyderabad",
-      "shown": []
+      "shown": [],
+      "reply": "I couldn’t find “rajma chawal” on Twiggy in Hyderabad. It’s unavailable in all six cities. Would you like to see what’s available here?",
+      "ok": true
     },
     {
       "query": "paneer pizza",
       "city": "Hyderabad",
-      "shown": []
+      "shown": [],
+      "reply": "I couldn’t find “paneer pizza” on Twiggy in Hyderabad. It’s unavailable in all six cities. Would you like to see what’s available here?",
+      "ok": true
     },
     {
       "query": "chicken noodles",
       "city": "Hyderabad",
-      "shown": []
+      "shown": [],
+      "reply": "I couldn’t find “chicken noodles” on Twiggy in Hyderabad. It’s unavailable in all six cities. Would you like to see what’s available here?",
+      "ok": true
     },
     {
       "query": "mutton roll",
       "city": "Hyderabad",
-      "shown": []
+      "shown": [],
+      "reply": "I couldn’t find “mutton roll” on Twiggy in Hyderabad. It’s unavailable in all six cities. Would you like to see what’s available here?",
+      "ok": true
     },
     {
       "query": "paneer dosa",
       "city": "Hyderabad",
-      "shown": []
+      "shown": [],
+      "reply": "I couldn’t find “paneer dosa” on Twiggy in Hyderabad. It’s unavailable in all six cities. Would you like to see what’s available here?",
+      "ok": true
     },
     {
       "query": "chicken manchurian",
       "city": "Hyderabad",
-      "shown": []
+      "shown": [],
+      "reply": "I couldn’t find “chicken manchurian” on Twiggy in Hyderabad. It’s unavailable in all six cities. Would you like to see what’s available here?",
+      "ok": true
     },
     {
       "query": "prawn biryani",
       "city": "Hyderabad",
-      "shown": []
+      "shown": [],
+      "reply": "I couldn’t find “prawn biryani” on Twiggy in Hyderabad. It’s unavailable in all six cities. Would you like to see what’s available here?",
+      "ok": true
     },
     {
       "query": "fish biryani",
       "city": "Hyderabad",
-      "shown": []
+      "shown": [],
+      "reply": "I couldn’t find “fish biryani” on Twiggy in Hyderabad. It’s unavailable in all six cities. Would you like to see what’s available here?",
+      "ok": true
     },
     {
       "query": "egg roll",
       "city": "Hyderabad",
-      "shown": []
+      "shown": [],
+      "reply": "I couldn’t find “egg roll” on Twiggy in Hyderabad. It’s unavailable in all six cities. Would you like to see what’s available here?",
+      "ok": true
     },
     {
       "query": "pizza",
       "city": "Pune",
-      "shown": []
+      "shown": [],
+      "reply": "I couldn’t find “pizza” on Twiggy in Pune. It’s unavailable in all six cities. Would you like to see what’s available here?",
+      "ok": true
     },
     {
       "query": "burger",
       "city": "Pune",
-      "shown": []
+      "shown": [],
+      "reply": "I couldn’t find “burger” on Twiggy in Pune. It’s unavailable in all six cities. Would you like to see what’s available here?",
+      "ok": true
     },
     {
       "query": "sushi",
       "city": "Pune",
-      "shown": []
+      "shown": [],
+      "reply": "I couldn’t find “sushi” on Twiggy in Pune. It’s unavailable in all six cities. Would you like to see what’s available here?",
+      "ok": true
     },
     {
       "query": "pasta",
       "city": "Pune",
-      "shown": []
+      "shown": [],
+      "reply": "I couldn’t find “pasta” on Twiggy in Pune. It’s unavailable in all six cities. Would you like to see what’s available here?",
+      "ok": true
     },
     {
       "query": "momos",
       "city": "Pune",
-      "shown": []
+      "shown": [],
+      "reply": "I couldn’t find “momo” on Twiggy in Pune. It’s unavailable in all six cities. Would you like to see what’s available here?",
+      "ok": true
     },
     {
       "query": "fish curry",
       "city": "Pune",
-      "shown": []
+      "shown": [],
+      "reply": "I couldn’t find “fish curry” on Twiggy in Pune. It’s unavailable in all six cities. Would you like to see what’s available here?",
+      "ok": true
     },
     {
       "query": "mutton curry",
       "city": "Pune",
-      "shown": []
+      "shown": [],
+      "reply": "I couldn’t find “mutton curry” on Twiggy in Pune. It’s unavailable in all six cities. Would you like to see what’s available here?",
+      "ok": true
     },
     {
       "query": "egg curry",
       "city": "Pune",
-      "shown": []
+      "shown": [],
+      "reply": "I couldn’t find “egg curry” on Twiggy in Pune. It’s unavailable in all six cities. Would you like to see what’s available here?",
+      "ok": true
     },
     {
       "query": "chicken 65",
       "city": "Pune",
-      "shown": []
+      "shown": [],
+      "reply": "I couldn’t find “chicken 65” on Twiggy in Pune. It’s unavailable in all six cities. Would you like to see what’s available here?",
+      "ok": true
     },
     {
       "query": "tandoori chicken",
       "city": "Pune",
-      "shown": []
+      "shown": [],
+      "reply": "I couldn’t find “tandoori chicken” on Twiggy in Pune. It’s unavailable in all six cities. Would you like to see what’s available here?",
+      "ok": true
     },
     {
       "query": "butter naan",
       "city": "Pune",
-      "shown": []
+      "shown": [],
+      "reply": "I couldn’t find “butter naan” on Twiggy in Pune. It’s unavailable in all six cities. Would you like to see what’s available here?",
+      "ok": true
     },
     {
       "query": "masala chai",
       "city": "Pune",
-      "shown": []
+      "shown": [],
+      "reply": "I couldn’t find “masala chai” on Twiggy in Pune. It’s unavailable in all six cities. Would you like to see what’s available here?",
+      "ok": true
     },
     {
       "query": "ice cream",
       "city": "Pune",
-      "shown": []
+      "shown": [],
+      "reply": "I couldn’t find “rice cream” on Twiggy in Pune. It’s unavailable in all six cities. Would you like to see what’s available here?",
+      "ok": true
     },
     {
       "query": "veg pulao",
       "city": "Pune",
-      "shown": []
+      "shown": [],
+      "reply": "I couldn’t find “pulao” on Twiggy in Pune. It’s unavailable in all six cities. Would you like to see what’s available here?",
+      "ok": true
     },
     {
       "query": "rajma chawal",
       "city": "Pune",
-      "shown": []
+      "shown": [],
+      "reply": "I couldn’t find “rajma chawal” on Twiggy in Pune. It’s unavailable in all six cities. Would you like to see what’s available here?",
+      "ok": true
     },
     {
       "query": "paneer pizza",
       "city": "Pune",
-      "shown": []
+      "shown": [],
+      "reply": "I couldn’t find “paneer pizza” on Twiggy in Pune. It’s unavailable in all six cities. Would you like to see what’s available here?",
+      "ok": true
     },
     {
       "query": "chicken noodles",
       "city": "Pune",
-      "shown": []
+      "shown": [],
+      "reply": "I couldn’t find “chicken noodles” on Twiggy in Pune. It’s unavailable in all six cities. Would you like to see what’s available here?",
+      "ok": true
     },
     {
       "query": "mutton roll",
       "city": "Pune",
-      "shown": []
+      "shown": [],
+      "reply": "I couldn’t find “mutton roll” on Twiggy in Pune. It’s unavailable in all six cities. Would you like to see what’s available here?",
+      "ok": true
     },
     {
       "query": "paneer dosa",
       "city": "Pune",
-      "shown": []
+      "shown": [],
+      "reply": "I couldn’t find “paneer dosa” on Twiggy in Pune. It’s unavailable in all six cities. Would you like to see what’s available here?",
+      "ok": true
     },
     {
       "query": "chicken manchurian",
       "city": "Pune",
-      "shown": []
+      "shown": [],
+      "reply": "I couldn’t find “chicken manchurian” on Twiggy in Pune. It’s unavailable in all six cities. Would you like to see what’s available here?",
+      "ok": true
     },
     {
       "query": "prawn biryani",
       "city": "Pune",
-      "shown": []
+      "shown": [],
+      "reply": "I couldn’t find “prawn biryani” on Twiggy in Pune. It’s unavailable in all six cities. Would you like to see what’s available here?",
+      "ok": true
     },
     {
       "query": "fish biryani",
       "city": "Pune",
-      "shown": []
+      "shown": [],
+      "reply": "I couldn’t find “fish biryani” on Twiggy in Pune. It’s unavailable in all six cities. Would you like to see what’s available here?",
+      "ok": true
     },
     {
       "query": "egg roll",
       "city": "Pune",
-      "shown": []
+      "shown": [],
+      "reply": "I couldn’t find “egg roll” on Twiggy in Pune. It’s unavailable in all six cities. Would you like to see what’s available here?",
+      "ok": true
     },
     {
       "query": "pizza",
       "city": "Chennai",
-      "shown": []
+      "shown": [],
+      "reply": "I couldn’t find “pizza” on Twiggy in Chennai. It’s unavailable in all six cities. Would you like to see what’s available here?",
+      "ok": true
     },
     {
       "query": "burger",
       "city": "Chennai",
-      "shown": []
+      "shown": [],
+      "reply": "I couldn’t find “burger” on Twiggy in Chennai. It’s unavailable in all six cities. Would you like to see what’s available here?",
+      "ok": true
     },
     {
       "query": "sushi",
       "city": "Chennai",
-      "shown": []
+      "shown": [],
+      "reply": "I couldn’t find “sushi” on Twiggy in Chennai. It’s unavailable in all six cities. Would you like to see what’s available here?",
+      "ok": true
     },
     {
       "query": "pasta",
       "city": "Chennai",
-      "shown": []
+      "shown": [],
+      "reply": "I couldn’t find “pasta” on Twiggy in Chennai. It’s unavailable in all six cities. Would you like to see what’s available here?",
+      "ok": true
     },
     {
       "query": "momos",
       "city": "Chennai",
-      "shown": []
+      "shown": [],
+      "reply": "I couldn’t find “momo” on Twiggy in Chennai. It’s unavailable in all six cities. Would you like to see what’s available here?",
+      "ok": true
     },
     {
       "query": "fish curry",
       "city": "Chennai",
-      "shown": []
+      "shown": [],
+      "reply": "I couldn’t find “fish curry” on Twiggy in Chennai. It’s unavailable in all six cities. Would you like to see what’s available here?",
+      "ok": true
     },
     {
       "query": "mutton curry",
       "city": "Chennai",
-      "shown": []
+      "shown": [],
+      "reply": "I couldn’t find “mutton curry” on Twiggy in Chennai. It’s unavailable in all six cities. Would you like to see what’s available here?",
+      "ok": true
     },
     {
       "query": "egg curry",
       "city": "Chennai",
-      "shown": []
+      "shown": [],
+      "reply": "I couldn’t find “egg curry” on Twiggy in Chennai. It’s unavailable in all six cities. Would you like to see what’s available here?",
+      "ok": true
     },
     {
       "query": "chicken 65",
       "city": "Chennai",
-      "shown": []
+      "shown": [],
+      "reply": "I couldn’t find “chicken 65” on Twiggy in Chennai. It’s unavailable in all six cities. Would you like to see what’s available here?",
+      "ok": true
     },
     {
       "query": "tandoori chicken",
       "city": "Chennai",
-      "shown": []
+      "shown": [],
+      "reply": "I couldn’t find “tandoori chicken” on Twiggy in Chennai. It’s unavailable in all six cities. Would you like to see what’s available here?",
+      "ok": true
     },
     {
       "query": "butter naan",
       "city": "Chennai",
-      "shown": []
+      "shown": [],
+      "reply": "I couldn’t find “butter naan” on Twiggy in Chennai. It’s unavailable in all six cities. Would you like to see what’s available here?",
+      "ok": true
     },
     {
       "query": "masala chai",
       "city": "Chennai",
-      "shown": []
+      "shown": [],
+      "reply": "I couldn’t find “masala chai” on Twiggy in Chennai. It’s unavailable in all six cities. Would you like to see what’s available here?",
+      "ok": true
     },
     {
       "query": "ice cream",
       "city": "Chennai",
-      "shown": []
+      "shown": [],
+      "reply": "I couldn’t find “rice cream” on Twiggy in Chennai. It’s unavailable in all six cities. Would you like to see what’s available here?",
+      "ok": true
     },
     {
       "query": "veg pulao",
       "city": "Chennai",
-      "shown": []
+      "shown": [],
+      "reply": "I couldn’t find “pulao” on Twiggy in Chennai. It’s unavailable in all six cities. Would you like to see what’s available here?",
+      "ok": true
     },
     {
       "query": "rajma chawal",
       "city": "Chennai",
-      "shown": []
+      "shown": [],
+      "reply": "I couldn’t find “rajma chawal” on Twiggy in Chennai. It’s unavailable in all six cities. Would you like to see what’s available here?",
+      "ok": true
     },
     {
       "query": "paneer pizza",
       "city": "Chennai",
-      "shown": []
+      "shown": [],
+      "reply": "I couldn’t find “paneer pizza” on Twiggy in Chennai. It’s unavailable in all six cities. Would you like to see what’s available here?",
+      "ok": true
     },
     {
       "query": "chicken noodles",
       "city": "Chennai",
-      "shown": []
+      "shown": [],
+      "reply": "I couldn’t find “chicken noodles” on Twiggy in Chennai. It’s unavailable in all six cities. Would you like to see what’s available here?",
+      "ok": true
     },
     {
       "query": "mutton roll",
       "city": "Chennai",
-      "shown": []
+      "shown": [],
+      "reply": "I couldn’t find “mutton roll” on Twiggy in Chennai. It’s unavailable in all six cities. Would you like to see what’s available here?",
+      "ok": true
     },
     {
       "query": "paneer dosa",
       "city": "Chennai",
-      "shown": []
+      "shown": [],
+      "reply": "I couldn’t find “paneer dosa” on Twiggy in Chennai. It’s unavailable in all six cities. Would you like to see what’s available here?",
+      "ok": true
     },
     {
       "query": "chicken manchurian",
       "city": "Chennai",
-      "shown": []
+      "shown": [],
+      "reply": "I couldn’t find “chicken manchurian” on Twiggy in Chennai. It’s unavailable in all six cities. Would you like to see what’s available here?",
+      "ok": true
     },
     {
       "query": "prawn biryani",
       "city": "Chennai",
-      "shown": []
+      "shown": [],
+      "reply": "I couldn’t find “prawn biryani” on Twiggy in Chennai. It’s unavailable in all six cities. Would you like to see what’s available here?",
+      "ok": true
     },
     {
       "query": "fish biryani",
       "city": "Chennai",
-      "shown": []
+      "shown": [],
+      "reply": "I couldn’t find “fish biryani” on Twiggy in Chennai. It’s unavailable in all six cities. Would you like to see what’s available here?",
+      "ok": true
     },
     {
       "query": "egg roll",
       "city": "Chennai",
-      "shown": []
+      "shown": [],
+      "reply": "I couldn’t find “egg roll” on Twiggy in Chennai. It’s unavailable in all six cities. Would you like to see what’s available here?",
+      "ok": true
     }
   ],
   "combos": [

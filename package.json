@@ -10,6 +10,7 @@
     "test": "vitest run",
     "typecheck": "tsc --noEmit",
     "eval:local": "tsx eval/run.ts --local && tsx eval/report.ts",
+    "eval:heldout": "tsx eval/heldout.ts",
     "eval:matching": "tsx eval/matching.ts"
   },
   "engines": {

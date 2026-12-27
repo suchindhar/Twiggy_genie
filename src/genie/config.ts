@@ -17,7 +17,8 @@ const officialBase = "https://openrouter.ai/api/v1";
 const groqBase = "https://api.groq.com/openai/v1";
 
 export interface GroqConfig { key: string; base: string; model: string }
-export interface ProviderConfig { key: string; base: string; model: string; groq?: GroqConfig }
+/** `first` is the provider asked first; the other one, if configured, is the fallback. */
+export interface ProviderConfig { key: string; base: string; model: string; groq?: GroqConfig; first?: "openrouter" | "groq" }
 
 function groqConfig(env: NodeJS.ProcessEnv): GroqConfig | undefined {
   const key = env.GROQ_API_KEY?.trim();
@@ -38,5 +39,9 @@ export function providerConfig(env: NodeJS.ProcessEnv = { ...process.env, ...loc
   const model = (env.OPENROUTER_MODEL ?? "openrouter/auto").trim();
   if (!model || /\s/.test(model)) throw new Error("OPENROUTER_MODEL must contain a model identifier.");
   const groq = groqConfig(env);
-  return groq ? { key, base, model, groq } : { key, base, model };
+  if (!groq) return { key, base, model };
+  // The shared free router is slow and often rate limited, so a configured Groq key goes first there.
+  const first = env.LLM_PRIMARY?.trim() || (model === "openrouter/free" ? "groq" : "openrouter");
+  if (first !== "groq" && first !== "openrouter") throw new Error("LLM_PRIMARY must be openrouter or groq.");
+  return { key, base, model, groq, first };
 }

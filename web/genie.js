@@ -1,4 +1,4 @@
-import { renderScreen } from "./screens.js";
+import { renderScreen } from "./screens.js?v=20261227-1";
 const el = id => document.getElementById(id);
 const money = n => new Intl.NumberFormat("en-IN", { style: "currency", currency: "INR", maximumFractionDigits: 2 }).format(n);
 const diet = { veg: "Vegetarian", jain: "Jain", eggetarian: "Eggetarian", nonveg: "Non-vegetarian" };
@@ -31,6 +31,10 @@ async function continueSearch() {
   const request = homeRequest;
   homeRequest = undefined;
   showView("genie");
+  if (!request && (current.history.length || current.lastMeal)) {
+    el("message").focus();
+    return;
+  }
   if (request?.chat && !request.text) {
     el("message").focus();
     return;
@@ -98,24 +102,78 @@ async function loadHome() {
     if (request === homeLoad) node(grid,"p","Couldn’t load the kitchens. Try again.","empty-state");
   }
 }
-let tracking;
+let tracking, returnToOrders = false;
+function signInForOrders() {
+  current = undefined;
+  returnToOrders = true;
+  showView("login");
+  notify("Sign in with the account you used to order. We’ll take you back to My Orders.");
+}
+
+function updateProgress(order) {
+  const label = el("simulation-status");
+  const bar = el("simulation-progress");
+  if (!label || !bar) return;
+  const next = order.timeline.find(step => !step.reached);
+  if (!next) return;
+  const now = Date.now();
+  const remaining = Math.max(0, Math.ceil((Date.parse(next.at)-now)/1000));
+  const duration = Date.parse(order.timeline.at(-1).at)-Date.parse(order.placed_at);
+  bar.value = Math.max(0,Math.min(100,100*(now-Date.parse(order.placed_at))/duration));
+  const name = next.status.toLowerCase().replaceAll("_"," ");
+  const clock = Math.floor(remaining/60)+":"+String(remaining%60).padStart(2,"0");
+  label.textContent = remaining ? "Live simulation · Next: "+name+" in "+clock : "Checking the next status…";
+}
+
 function watchOrder() {
   tracking?.close();
   const order = current?.order;
   if (!order || !["detail","genie"].includes(view) || ["CANCELLED","DELIVERED"].includes(order.status)) return;
-  const stream = new EventSource("/api/genie/tracking?order_id=" + encodeURIComponent(order.order_id));
-  tracking = stream;
-  stream.onmessage = event => {
-    const update = JSON.parse(event.data);
-    if (stream !== tracking || current?.order?.order_id !== update.order_id) return;
-    if (["CANCELLED","DELIVERED"].includes(update.status)) stream.close();
+  const url = "/api/genie/tracking?order_id=" + encodeURIComponent(order.order_id);
+  const stream = window.EventSource ? new EventSource(url) : null;
+  let retry, timer;
+  const watcher = {close(){
+    stream?.close();
+    clearInterval(timer);
+    clearTimeout(retry);
+    if (tracking===watcher) tracking=undefined;
+  }};
+  tracking = watcher;
+  const apply = update => {
+    if (watcher !== tracking || current?.order?.order_id !== update.order_id) return;
+    if (["CANCELLED","DELIVERED"].includes(update.status)) watcher.close();
     if (update.status === current.order.status) return;
     current.order = update;
-    if (view === "detail") renderScreen(view, current, { node, button, money, diet, totals, send, showView, notify, dishPhoto });
+    if (view === "detail") renderScreen(view, current, screenUI);
     else render(current);
+    updateProgress(update);
   };
+  const poll = async () => {
+    try {
+      const response=await fetch(url+"&snapshot=1");
+      if (watcher!==tracking) return;
+      if (response.status===401) return signInForOrders();
+      if (!response.ok) throw Error();
+      apply(await response.json());
+    } catch {
+      if (watcher===tracking) notify("Live updates interrupted. Retrying…");
+    }
+    if (watcher===tracking) retry=setTimeout(poll,5000);
+  };
+  if (stream) {
+    stream.onmessage = event => apply(JSON.parse(event.data));
+    stream.onerror = () => {
+      stream.close();
+      if (watcher===tracking) poll();
+    };
+  } else poll();
+  if (view==="detail") {
+    updateProgress(order);
+    timer=setInterval(()=>updateProgress(current.order),1000);
+  }
 }
 
+const screenUI = { node, button, money, diet, totals, send, showView, notify, dishPhoto, signInForOrders };
 function showView(next, state = current) {
   if (state) current = state;
   if (!current && !["home","login","signup","guest"].includes(next)) next = "home";
@@ -144,7 +202,7 @@ function showView(next, state = current) {
   }
   if (current) render(current);
   if (view === "home") { homeRequest = undefined; loadHome(); }
-  if (screen) renderScreen(view, current, { node, button, money, diet, totals, send, showView, notify, dishPhoto });
+  if (screen) renderScreen(view, current, screenUI);
   watchOrder();
 }
 window.addEventListener("popstate", () => showView(location.hash.slice(1) || "home"));
@@ -356,11 +414,47 @@ function applyMenuFilter(filter) {
 
 function recommendations(options, s) {
   const panel = node(options, "section", undefined, "recommendations");
+  if (s.restaurantList) {
+    const list = node(panel, "div", undefined, "menu-list restaurant-list");
+    s.restaurants.forEach((r,i)=>{
+      const row = node(list,"article",undefined,"dish-row");
+      const body = node(row,"div",undefined,"dish-body");
+      node(body,"h3",(i+1)+". "+r.name,"dish-name");
+      node(body,"p",r.cuisine+" · ★ "+r.rating+" · "+r.eta_minutes+" min · From "+money(r.min_price),"card-sub");
+      button(row,"View menu",()=>act("menu",{index:i+1}),"add-btn");
+    });
+    return;
+  }
+  const dishes = s.restaurants.flatMap((r,i) => (r.matches ?? r.top_matches).map(d=>({r,i,d})));
+  if (s.listAll) {
+    const list = node(panel, "div", undefined, "menu-list chat-dishes");
+    list.setAttribute("aria-label","Matching dishes");
+    list.tabIndex = 0;
+    const byId = new Map(dishes.map(item=>[item.d.dish_id,item]));
+    (s.dishOrder ?? [...byId.keys()]).forEach((id,index) => {
+      const {r,i,d} = byId.get(id);
+      const row = node(list, "article", undefined, "dish-row");
+      const body = node(row, "div", undefined, "dish-body");
+      node(body, "h3", (index+1) + ". " + d.name, "dish-name");
+      button(body, r.name + " · " + d.eta_minutes + " min", () => act("menu", { index:i+1 }), "restaurant-link");
+      node(body, "p", diet[d.veg_type] + " · Spice " + d.spice_level + "/5 · ★ " + d.rating, "card-sub");
+      node(body, "p", d.allergens.length ? "Contains " + d.allergens.join(", ").replaceAll("_"," ") : "No allergens listed", "card-sub");
+      const foot = node(row, "div", undefined, "dish-foot");
+      node(foot, "span", (s.portions>1?s.portions+" × ":"") + money(d.price), "dish-price");
+      const add = button(foot, "+ Add to cart", () => act("add_recommendation", {dish_id:d.dish_id}), "add-btn");
+      if (s.cart?.restaurant && s.cart.restaurant.restaurant_id !== r.restaurant_id) {
+        add.disabled = true;
+        add.dataset.unavailable = "true";
+        add.title = "Your cart can contain dishes from one restaurant.";
+      }
+    });
+    if (s.dishOrder?.length < dishes.length)
+      button(panel, "Show all " + dishes.length + " dishes", () => send("turn", {text:"List all options"}), "more-dishes");
+    return;
+  }
   const lead = node(panel, "div", undefined, "genie-lead");
   node(lead, "span", "✧", "genie-mark");
-  const copy = node(lead, "div");
-  node(copy, "strong", "Genie");
-  node(copy, "p", "Here are dishes that match your preferences. Select a restaurant name to see its full menu.");
+  node(lead, "p", "Select a restaurant name to see its menu.");
   const grid = node(panel, "div", undefined, "cards");
   s.restaurants.forEach((r, i) => {
     const d = r.top_matches[0];
@@ -387,15 +481,7 @@ function recommendations(options, s) {
       add.title = "Your cart can contain dishes from one restaurant.";
     }
   });
-  if (grid.children.length > 2) {
-    const toggle = button(panel, expanded ? "Show fewer dishes" : "Show more dishes", () => {
-      expanded = !expanded;
-      [...grid.children].forEach((card, index) => { card.hidden = !expanded && index >= 2; });
-      toggle.textContent = expanded ? "Show fewer dishes" : "Show more dishes";
-      toggle.setAttribute("aria-expanded", String(expanded));
-    }, "more-dishes");
-    toggle.setAttribute("aria-expanded", String(expanded));
-  }
+  if (dishes.length > 1) button(panel, "Show all " + dishes.length + " dishes", () => send("turn", {text:"List all options"}), "more-dishes");
   if (s.cart?.items.length) node(panel, "p", "You can add dishes from one restaurant per order.", "basket-sub");
 }
 
@@ -410,9 +496,14 @@ function render(s) {
   el("filters").hidden = false;
   el("filters").replaceChildren();
   node(el("filters"), "span", "Active filters");
-  node(el("filters"), "span", diet[s.filters?.diet ?? s.profile.diet], "diet-tag");
+  node(el("filters"), "span", s.filters?.nonVegOnly ? "Non-vegetarian only" : diet[s.filters?.diet ?? s.profile.diet], "diet-tag");
+  if (s.filters?.containsDairy) node(el("filters"), "span", "Contains dairy", "diet-tag");
+  if (s.filters?.spice) node(el("filters"), "span", "Spice ≥ " + s.filters.spice + "/5", "diet-tag");
+  else if (s.filters?.maxSpice !== undefined) node(el("filters"), "span", "Spice ≤ " + s.filters.maxSpice + "/5", "diet-tag");
+  else if (s.spice && !s.filters?.priority) node(el("filters"), "span", s.spice === "spicy" ? "Spicier first" : "Milder first", "diet-tag");
   for (const a of s.filters?.allergens ?? s.profile.allergens) node(el("filters"), "span", "Avoid " + a.replaceAll("_", " "), "allergy-tag");
   node(el("filters"), "span", "Budget " + money(s.filters?.cap ?? s.profile.budget), "budget-tag");
+  if (s.filters?.priority) node(el("filters"), "span", {price:"Lowest price",speed:"Fastest delivery",rating:"Highest rated"}[s.filters.priority], "budget-tag");
   el("item-count").textContent = itemCountLabel(s.cart);
 
   const headerCart = el("header-cart-count");
@@ -429,11 +520,28 @@ function render(s) {
     node(b, "span", m.text);
   }
 
+  if (s.activity?.length && el("history").lastElementChild?.classList.contains("assistant")) {
+    const details = node(el("history").lastElementChild, "details", undefined, "genie-activity");
+    node(details, "summary", "How Genie helped");
+    const list = node(details, "ul");
+    for (const label of s.activity) node(list, "li", label);
+  }
   const options = el("options");
+  if (view === "genie" && s.order) {
+    const live = node(options, "div", undefined, "genie-live");
+    live.setAttribute("role", "status");
+    node(live, "span", s.order.restaurant_name + " · " + s.order.status.replaceAll("_", " ").toLowerCase());
+    button(live, "Track order", () => send("order", {action:"track", order_id:s.order.order_id}), "btn-ghost");
+  }
+  const browsing = !s.restaurants?.length && !(s.menu && view === "menu") && !s.proposed && !s.usual && !s.meal;
   if (view === "genie" && s.email && !s.usual && !s.proposed) {
-    const welcome = node(options, "div", undefined, "basket-actions");
-    if (!s.history.length && s.profile.name) node(welcome, "span", "Welcome, " + s.profile.name.split(" ")[0]);
-    button(welcome, "My usual", () => send("turn", {text:"What is my usual?"}), "btn-ghost");
+    const welcome = node(options, "div", undefined, "genie-welcome");
+    if (s.profile.name && (!s.history.length || browsing)) node(welcome, "strong", "Welcome, " + s.profile.name.split(" ")[0]);
+    if (s.lastMeal && browsing) node(welcome, "p", "Last time you ordered " + s.lastMeal + ". Tap My usual to review a past meal.");
+    const actions = node(welcome, "div", undefined, "welcome-actions");
+    if (browsing) button(actions, "Browse restaurants", () => act("search"), "wide-btn");
+    button(actions, "My usual", () => send("turn", {text:"What is my usual?"}), "btn-ghost");
+    button(actions, "Order history", () => send("turn", {text:"Order history"}), "btn-ghost");
   }
   if (view === "genie" && s.usual) {
     const meal = node(options, "section", undefined, "panel");
@@ -447,11 +555,26 @@ function render(s) {
     const head = node(p, "div", undefined, "panel-head");
     node(head, "h2", "Update preferences");
     const row = node(p, "div", undefined, "pref-row");
+    const label = (key,value) => key === "budget" ? money(value) : key === "diet" ? diet[value] :
+      Array.isArray(value) ? value.join(", ").replaceAll("_"," ") || "None" : value;
     for (const [k, v] of Object.entries(s.proposed))
-      node(row, "p", k + ": " + (Array.isArray(v) ? v.join(", ") || "None" : v));
+      node(row, "p", ({budget:"Budget",allergens:"Allergies",diet:"Diet",city:"City"}[k] ?? k) + " · " + label(k,s.profile[k]) + " → " + label(k,v));
     button(p, "Apply and continue", () => send("preferences", {}), "wide-btn");
   }
 
+  if (s.meal && view === "genie") {
+    const list = node(options,"section",undefined,"panel");
+    node(list,"h2","Your meal options");
+    s.meal.choices.forEach((choice,index)=>{
+      const row = node(list,"article",undefined,"dish-row meal-choice");
+      const body = node(row,"div",undefined,"dish-body");
+      node(body,"h3",(index+1)+". "+choice.restaurant);
+      for (const item of choice.items) node(body,"p",item.quantity+" × "+item.name+" · "+money(item.price*item.quantity),"card-sub");
+      const foot = node(row,"div",undefined,"dish-foot");
+      node(foot,"strong","Cart total "+money(choice.total));
+      button(foot,s.meal.checkout?"Add & review":"Add meal",()=>act("add_meal",{index:index+1}),"add-btn");
+    });
+  }
   if (s.restaurants?.length && view === "genie" && !s.proposed) recommendations(options, s);
   if (s.restaurants?.length && view !== "genie" && !(view === "menu" && s.menu)) {
     const p = node(options, "section", undefined, "panel");
@@ -532,7 +655,7 @@ function render(s) {
       button(actions, "Cancel order", () => act("cancel"), "btn-ghost");
   }
 
-  if (!s.restaurants?.length && !(s.menu && view === "menu") && !s.proposed && !s.usual)
+  if (browsing && !(view==="genie" && s.email))
     button(options, "Browse restaurants", () => act("search"), "wide-btn");
 
   if (s.restaurants?.length) applyCategoryFilter(activeCategory);
@@ -543,11 +666,16 @@ function itemCountLabel(cart) {
   return count + (count === 1 ? " item" : " items");
 }
 
+const activityLabels = {
+  search_restaurants:"Checked restaurants", get_menu:"Read menus", list_orders:"Checked your order history",
+  view_cart:"Checked your cart", add_to_cart:"Updated your cart", preview_order:"Prepared your review",
+  place_order:"Submitted your order", track_order:"Checked delivery status", cancel_order:"Requested cancellation"
+};
 async function readTurn(response) {
+  const activity = new Map();
   const reader = response.body.pipeThrough(new TextDecoderStream()).getReader();
   let buffer = "";
   let result;
-  const trace = [];
   while (true) {
     const { value, done } = await reader.read();
     if (done) break;
@@ -556,13 +684,18 @@ async function readTurn(response) {
     buffer = lines.pop();
     for (const line of lines) {
       const event = JSON.parse(line);
-      if (event.tool) trace.push(event.tool);
-      if (event.step || event.tool) el("status").textContent = trace.join(" → ") || event.step;
+      if (event.step) el("status").textContent = event.step;
+      if (event.tool) {
+        const label = activityLabels[event.tool] || "Checking your request";
+        activity.set(label, (activity.get(label) || 0) + 1);
+        el("status").textContent = label + "…";
+      }
       if (event.result) result = event.result;
     }
   }
   if (!result) throw Error("Connection interrupted. Check your cart before retrying.");
-  return { result, trace };
+  result.activity = [...activity].map(([label,count]) => count > 1 ? label + " × " + count : label);
+  return result;
 }
 
 async function send(path, body) {
@@ -571,20 +704,12 @@ async function send(path, body) {
   notify("");
   document.querySelectorAll("button").forEach(b => b.disabled = true);
   el("status").textContent = "Working…";
-  const poll = path === "turn" ? null : setInterval(async () => {
-    try {
-      const r = await fetch("/api/genie/state");
-      const s = await r.json();
-      if (pending && s.step) el("status").textContent = s.step.replaceAll("_", " ") + "…";
-    } catch {}
-  }, 700);
   let ok = false;
   let dataForError;
   try {
     const r = await fetch("/api/genie/" + path, { method: "POST", headers: { "Content-Type": "application/json",
       "Accept": path === "turn" ? "application/x-ndjson" : "application/json" }, body: JSON.stringify(body) });
-    const streamed = r.headers.get("content-type")?.includes("application/x-ndjson") ? await readTurn(r) : null;
-    const data = streamed ? streamed.result : await r.json();
+    const data = r.headers.get("content-type")?.includes("application/x-ndjson") ? await readTurn(r) : await r.json();
     dataForError = data;
     if (path === "account/logout" && r.ok) { location.assign("/"); return true; }
     if (data.profile && (r.ok && !data.error || el("screen").hidden)) {
@@ -595,14 +720,21 @@ async function send(path, body) {
       else if (path === "quantity") showView("genie", data);
       else if (path === "cart-menu" || body.action === "menu" && data.menu) showView("menu", data);
       else if (path === "turn" && data.menu && /’s menu —/.test(data.history?.at(-1)?.text ?? "")) showView("menu", data);
-      else if (path === "account/signup" || path === "account/login") showView("genie", data);
+      else if (path === "account/signup" || path === "account/login") showView(returnToOrders && path==="account/login" ? "orders" : "genie", data);
       else if (path.startsWith("account/")) { showView("profile", data); notify("Changes saved."); }
       else if (path === "turn" || path === "session" || path === "preferences") showView("genie", data);
       else render(data);
     }
     if (!el("screen").hidden && !data.error) window.scrollTo({top:0,behavior:"instant"});
+    if (path === "turn" && view === "genie" && !data.error) {
+      const latest = el("history").lastElementChild;
+      if (latest) {
+        const top = latest.getBoundingClientRect().top + window.scrollY;
+        window.scrollTo({top:top - document.querySelector(".site-header").offsetHeight - 16,behavior:"instant"});
+      }
+    }
     if (!r.ok || data.error) throw Error(typeof data.error === "string" ? data.error : data.error?.message || "Please check your request.");
-    el("status").textContent = streamed?.trace.join(" → ") || "";
+    el("status").textContent = "";
     ok = true;
   } catch (e) {
     if (!el("screen").hidden) {
@@ -611,12 +743,14 @@ async function send(path, body) {
       else notify(e.message);
     } else el("status").textContent = e.message;
   } finally {
-    clearInterval(poll);
     pending = false;
     document.querySelectorAll("button").forEach(b => b.disabled = false);
     for (const b of document.querySelectorAll("[data-unavailable]")) b.disabled = true;
   }
-  if (ok && ["account/login","account/signup"].includes(path)) await continueSearch();
+  if (ok && ["account/login","account/signup"].includes(path)) {
+    if (!returnToOrders || view!=="orders") await continueSearch();
+    returnToOrders=false;
+  }
   return ok;
 }
 
@@ -661,7 +795,8 @@ el("composer").onsubmit = e => {
 
 fetch("/api/genie/state").then(async r => {
   if (!r.ok) {
-    if (["#login","#signup","#guest"].includes(location.hash)) showView(location.hash.slice(1));
+    if (r.status===401 && ["#orders","#detail"].includes(location.hash)) signInForOrders();
+    else if (["#login","#signup","#guest"].includes(location.hash)) showView(location.hash.slice(1));
     else if (view === "home") loadHome();
     return;
   }
@@ -669,5 +804,5 @@ fetch("/api/genie/state").then(async r => {
   const requested = location.hash.slice(1);
   showView(["home","orders","profile","menu","discover","detail","review"].includes(requested) ? requested : s.preview ? "review" : "genie", s);
   // Returning session with nothing browsed yet: auto-open Featured kitchens.
-  if (view === "genie" && !s.restaurants?.length && !s.menu && !s.history.length && !s.preview) await act("search");
+  if (view === "genie" && !s.restaurants?.length && !s.menu && !s.history.length && !s.preview && !s.lastMeal) await act("search");
 }).catch(() => notify("Unable to connect to Twiggy."));

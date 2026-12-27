@@ -36,6 +36,17 @@ function toolError(result: Awaited<ReturnType<typeof call>>) {
 }
 
 describe("MCP over Streamable HTTP", () => {
+  it("validates a full meal before changing the cart", async()=>{
+    const c=await connect(await token({city:"Bengaluru",diet:"veg",budget:1000,allergens:[]}));
+    const first={dish_id:"D0001",quantity:1};
+    const second={dish_id:"D0005",quantity:2};
+    expect(toolError(await call(c,"add_to_cart",{items:[first,{dish_id:"D0002",quantity:1}]})).code).toBe("DIET_VIOLATION");
+    expect(toolError(await call(c,"add_to_cart",{items:[first,second],max_total:700})).code).toBe("BUDGET_EXCEEDED");
+    expect((await call(c,"view_cart")).structuredContent.items).toEqual([]);
+    const result=await call(c,"add_to_cart",{items:[first,second]});
+    expect(result.structuredContent.items).toMatchObject([first,second]);
+    await c.close();
+  });
   it.each([{}, { Authorization: "Bearer invalid-test-token" }] as HeadersInit[])("rejects missing or invalid credentials %#", async (headers) => {
     const rpcHeaders = new Headers(headers);
     rpcHeaders.set("content-type", "application/json");

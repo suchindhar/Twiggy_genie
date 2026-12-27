@@ -1,6 +1,6 @@
 import pg from "pg";
 import { TwiggyError, type Cart, type Order, type Preview, type User } from "../domain/types.js";
-import type { GenieSessionRecord, MutableRepository, PlaceOrderContext, TokenRecord } from "../domain/repository.js";
+import type { CustomerMemory, GenieSessionRecord, MutableRepository, PlaceOrderContext, TokenRecord } from "../domain/repository.js";
 
 const ts = (ms: number) => new Date(ms);
 const ms = (v: unknown): number => (v instanceof Date ? v.getTime() : new Date(String(v)).getTime());
@@ -171,6 +171,16 @@ export class PgRepository implements MutableRepository {
   }
   async deleteGenieSession(id: string): Promise<void> {
     await this.pool.query("DELETE FROM genie_sessions WHERE id = $1", [id]);
+  }
+  async getCustomerMemory(userId:string) {
+    const {rows} = await this.pool.query<{memory:CustomerMemory}>("SELECT memory FROM genie_memory WHERE user_id = $1",[userId]);
+    return rows[0]?.memory;
+  }
+  async saveCustomerMemory(userId:string,memory:CustomerMemory) {
+    await this.pool.query(
+      "INSERT INTO genie_memory (user_id, memory) VALUES ($1, $2) ON CONFLICT (user_id) DO UPDATE SET memory = EXCLUDED.memory",
+      [userId, JSON.stringify(memory)]
+    );
   }
 
   async close(): Promise<void> { await this.pool.end(); }

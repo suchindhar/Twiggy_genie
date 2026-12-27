@@ -33,6 +33,8 @@ it("restores local accounts and orders after restart without saving browser cred
     await first.addToCart(user.id,"D0001");
     const preview = await first.previewOrder(user.id);
     await first.placeOrder(user.id,preview.confirmation_id);
+    const memory={city:"Bengaluru",lastDish:"masala dosa",history:[{role:"user" as const,text:"Masala dosa"}]};
+    await first.repo.saveCustomerMemory(user.id,memory);
     const stored = readFileSync(file,"utf8");
     expect(stored).not.toContain("local-test-password");
     expect(stored).not.toContain(token);
@@ -41,6 +43,8 @@ it("restores local accounts and orders after restart without saving browser cred
     const login = await restarted.login("LOCAL@example.test","local-test-password");
     expect((await restarted.userForToken(login)).id).toBe(user.id);
     expect(await restarted.listOrders(user.id)).toHaveLength(1);
+    expect(await restarted.repo.getCustomerMemory(user.id)).toEqual(memory);
+    expect(await restarted.repo.getCustomerMemory("other")).toBeUndefined();
     await expect(restarted.userForToken(token)).rejects.toMatchObject({code:"UNAUTHORIZED"});
   } finally { rmSync(dir,{recursive:true,force:true}); }
 });

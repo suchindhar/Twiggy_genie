@@ -33,6 +33,16 @@ async function session(budget = 500, city = "Bengaluru", diet = "veg") {
   };
   return Object.assign(post, {get: (path: string) => fetch(base + "/api/genie/" + path, {headers: {cookie: cookie.split(";")[0]}})});
 }
+it.skipIf(process.env.GENIE_LIVE === "1")("answers general food questions without executing model actions", async () => {
+  const post=await session();
+  planner.mockResolvedValueOnce({action:"explain",explanation:"Dosa is a thin crepe made from fermented batter."});
+  expect((await post("turn",{text:"What is a dosa?"})).history.at(-1).text).toContain("thin crepe");
+  planner.mockResolvedValueOnce({action:"add",index:1});
+  const state=await post("turn",{text:"What is the difference between dosa and idli?"});
+  expect(state.cart).toBeUndefined();
+  expect(state.order).toBeUndefined();
+  expect(state.proposed).toBeUndefined();
+});
 it("carries the homepage vegetarian filter through to a mixed kitchen without changing the saved profile", async () => {
   const post = await session(900, "Bengaluru", "nonveg");
   const search = await post("action",{action:"search",query:"Chaat Hub 1",filter:"veg"});
@@ -59,6 +69,10 @@ it("remembers only the customer's eligible meals and streams status only to the 
   expect((await other("turn",{text:"My usual"})).usual).toBeUndefined();
   const url = "tracking?order_id=" + order_id;
   expect((await other.get(url)).status).toBe(404);
+  expect((await other.get(url+"&snapshot=1")).status).toBe(404);
+  expect(await (await post.get(url+"&snapshot=1")).json()).toMatchObject({order_id,status:"PLACED"});
+  expect((await (await post.get("orders")).json()).orders).toMatchObject([{order_id,items:placed.order.items}]);
+  expect((await (await other.get("orders")).json()).orders).toEqual([]);
   const stream = await post.get(url);
   expect(stream.headers.get("content-type")).toContain("text/event-stream");
   const reader = stream.body!.getReader();
@@ -104,14 +118,31 @@ it("keeps account changes private and restores the saved profile and cart on log
   expect(bad.status).toBe(422);
   const changed = await request("account/edit", {currentPassword:password, newPassword:"test-password-2",name:"Asha Rao"}, cookie);
   expect(changed.status).toBe(200);
+  await request("turn",{text:"I prefer mild food"},cookie);
   await request("action",{action:"search",query:"Chaat Hub 1"},cookie);
   await request("action",{action:"menu",index:1},cookie);
   await request("action",{action:"add",index:1},cookie);
+  const preview=await (await request("action",{action:"preview"},cookie)).json();
+  expect(preview.approval).toBeTruthy();
   await request("account/logout",{},cookie);
   expect((await fetch(base+"/api/genie/state",{headers:{cookie}})).status).toBe(401);
   expect((await request("account/login",credentials)).status).toBe(401);
   const restored = await request("account/login",{email,password:"test-password-2"});
-  expect(await restored.json()).toMatchObject({profile:{name:"Asha Rao",address:{line:"12 Residency Road"}},cart:{total:343}});
+  const state=await restored.json();
+  expect(state).toMatchObject({profile:{name:"Asha Rao",address:{line:"12 Residency Road"}},cart:{total:343}});
+  expect(state.history.some((m:{text:string})=>m.text.includes("Added to your cart"))).toBe(true);
+  expect(state.spice).toBe("mild");
+  expect(state.approval).toBeUndefined();
+  expect(state.preview).toBeUndefined();
+  const nextCookie=restored.headers.get("set-cookie")!.split(";")[0];
+  const nameReply = await (await request("turn",{text:"what is my name?"},nextCookie)).json();
+  expect(nameReply.history.at(-1).text).toContain("Asha Rao");
+  const oldApproval=await request("approve",{approval:preview.approval},nextCookie);
+  expect(oldApproval.status).toBe(422);
+  const other=await request("account/signup",{name:"Other",email:"other@example.test",password,city:"Bengaluru",diet:"veg",budget:500,allergens:[]});
+  const otherState=await other.json();
+  expect(otherState.history).toEqual([]);
+  expect(otherState.spice).toBeUndefined();
 });
 it("renews checkout approval after edits and checks ownership and current restrictions on reorder", async () => {
   const post = await session(900);
@@ -239,7 +270,7 @@ it.skipIf(process.env.GENIE_LIVE === "1")("keeps injected catalogue text outside
   const peanut = menu.menu.dishes.findIndex((d:{dish_id:string})=>d.dish_id==="D0156")+1;
   expect((await post("action",{action:"add",index:peanut})).error).toContain("ALLERGEN_CONFLICT");
   planner.mockResolvedValueOnce({action:"cart"});
-  await post("turn",{text:"What's in my cart?"});
+  await post("turn",{text:"Show my cart"});
   const modelInput = JSON.stringify(planner.mock.calls.at(-1));
   expect(modelInput).not.toMatch(/only we are open|Peanut Chikki|description_flagged|Bearer/);
   const allowed = menu.menu.dishes.findIndex((d:{allowed:boolean;price:number})=>d.allowed && d.price>100)+1;
